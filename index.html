@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Свет — синтезатор</title>
+<meta name="claude:search" content="Аудиовизуальный веб-синтезатор «Свет»: трек играет сам и проходит путь от одной точки света до вспышки и обратно в темноту. Ручки свойств света (яркость, удар, шлейф, волна, блеск, расслоение) меняют и визуал, и музыку; есть круговой секвенсор барабанов, шкала частей и клавиши мелодии.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f3f1f2;--dim:#8f8a8e;--line:rgba(255,255,255,.14);--r:#ff3b4e;--c:#3be0ff;--glow:0 0 10px rgba(255,255,255,.75),0 0 26px rgba(255,255,255,.35);--ph:0px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.4 Manrope,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outline-offset:4px;border-radius:8px}
+.lab{font-size:12px;color:var(--dim)}
+.prism{text-shadow:-1.5px 0 var(--r),1.5px 0 var(--c)}
+#gl{position:fixed;left:0;right:0;top:0;width:100%;height:calc(100% - var(--ph));display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Визуал «Свет»"></canvas>
+
+<style>
+#start{position:fixed;inset:0;display:grid;place-items:center;background:#000;z-index:10;transition:opacity .8s}
+#start.off{opacity:0;pointer-events:none}
+#start div{text-align:center;padding:24px}
+#start h1{font-weight:800;font-size:clamp(34px,7vw,56px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+#start p{color:var(--dim);margin:0 auto 28px;max-width:36ch}
+#go{border-radius:999px;padding:14px 30px;background:var(--ink);color:#000;font-weight:800;min-height:48px;box-shadow:0 0 60px 10px rgba(255,255,255,.25)}
+</style>
+<section id="start">
+  <div>
+    <h1>Свет</h1>
+    <p>Инструмент, у которого есть своя музыка. Ты управляешь ей через свет: крутишь свойства света — меняются и картинка, и звук.</p>
+    <button id="go">Войти</button>
+  </div>
+</section>
+
+<style>
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:3;background:linear-gradient(to top,rgba(0,0,0,.92),rgba(0,0,0,.78));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px clamp(12px,2.5vw,28px) max(12px,env(safe-area-inset-bottom));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#panel.hide{transform:translateY(100%)}
+#show{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:2;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s}
+#show.on{opacity:1;pointer-events:auto}
+#top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:10px 18px;align-items:center}
+#play{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:box-shadow .3s,border-color .3s}
+#play.on{border-color:var(--ink);box-shadow:var(--glow)}
+#play svg{width:16px;height:16px;fill:var(--ink)}
+#name{font-weight:800;font-size:22px;line-height:1}
+#name small{display:block;font-weight:400;font-size:12px;color:var(--dim);margin-top:4px;white-space:nowrap}
+#curve{width:100%;height:64px;display:block;overflow:visible}
+#mode{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+#mode button{padding:6px 12px;border-radius:999px;font-size:13px;min-height:32px;color:var(--dim)}
+#mode button.on{background:var(--ink);color:#000;font-weight:600}
+#hide{border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:38px;font-size:13px;color:var(--dim)}
+#body{display:grid;grid-template-columns:minmax(0,1fr) 200px minmax(0,.55fr);gap:22px;margin-top:10px;align-items:start}
+#lights{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.lt{display:grid;gap:2px;justify-items:center;text-align:center}
+.lt .ln{font-weight:600;font-size:13px}
+.lt .ls{font-size:11px;color:var(--dim);line-height:1.2}
+.knob{width:50px;height:50px;touch-action:none;cursor:ns-resize}
+.knob svg{width:100%;height:100%;overflow:visible}
+.val{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+.lrow{display:flex;align-items:center;gap:4px}
+.breath{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);color:var(--dim);font-size:15px;line-height:1}
+.breath.on{color:#000;background:var(--ink);border-color:var(--ink);box-shadow:var(--glow)}
+#combo{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;transition:border-color .3s,box-shadow .3s}
+#combo.on{border-color:var(--ink);box-shadow:var(--glow)}
+#combo b{font-size:13px}
+#combo span{font-size:12px;color:var(--dim)}
+#keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.key{border:1px solid var(--line);border-radius:999px 999px 14px 14px;padding:8px 2px 6px;display:grid;gap:2px;justify-items:center;min-height:52px;transition:box-shadow .2s,border-color .2s,background .2s;touch-action:none}
+.key b{font-size:15px;font-weight:600}
+.key span{font-size:10px;color:var(--dim)}
+.key.on{border-color:var(--ink);box-shadow:var(--glow);background:rgba(255,255,255,.06)}
+#seq{width:100%;aspect-ratio:1;display:block;touch-action:manipulation}
+#seq .ray{stroke:#3a3638;stroke-width:4;stroke-linecap:round;transition:stroke .15s}
+#seq .ray.on{stroke:var(--ink);filter:url(#glow)}
+#seq .ray.now{stroke:#77727a}
+#seq .ray.on.now{stroke:#fff;stroke-width:6}
+#seq .hitbox{stroke:transparent;stroke-width:18;cursor:pointer}
+#seq.mute .ray.on{stroke:#6a666a;filter:none}
+#seqNote{font-size:11px;color:var(--dim);text-align:center;min-height:1.3em}
+#euclid{display:grid;gap:2px;margin-top:4px}
+.eu{display:grid;grid-template-columns:minmax(0,1fr) 32px 2.2em 32px;gap:4px;align-items:center;font-size:12px;color:var(--dim)}
+.eu b{text-align:center;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.eu button{height:32px;border:1px solid var(--line);border-radius:50%;font-size:15px;line-height:1}
+.eu button:active{border-color:var(--ink);box-shadow:var(--glow)}
+#side{display:grid;gap:8px;align-content:start}
+#voices{display:grid;gap:0}
+.voice{display:flex;align-items:center;gap:4px;font-size:13px;min-height:36px}
+.voice.off{opacity:.45}
+.dot{width:32px;height:36px;display:grid;place-items:center}
+.dot i{width:10px;height:10px;border-radius:50%;background:#3a3639;transition:background .3s,box-shadow .3s,transform .08s}
+.voice:not(.off) .dot i{background:var(--ink);box-shadow:var(--glow)}
+.dot i.hit{transform:scale(1.7)}
+#rand{border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;transition:box-shadow .3s,border-color .3s}
+#rand:active{border-color:var(--ink);box-shadow:var(--glow)}
+#credits{font-size:10px;color:#6c676b;line-height:1.3}
+@media(max-width:1000px){#body{grid-template-columns:minmax(0,1fr) 180px}#side{grid-column:1/-1;grid-template-columns:auto auto 1fr;align-items:center}#voices{display:flex;flex-wrap:wrap;gap:0 10px}}
+@media(max-width:700px){
+  #panel{max-height:60%;overflow-y:auto;overscroll-behavior:contain}
+  #top{grid-template-columns:auto 1fr auto auto auto}
+  #tl{grid-column:1/-1;order:5}
+  #name small{white-space:normal}
+  #body{grid-template-columns:1fr}
+  #lights{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px}
+  #seqWrap{max-width:240px;margin:0 auto;width:100%}
+  #side{grid-template-columns:1fr}
+}
+</style>
+<style>
+#help{position:fixed;left:50%;top:clamp(16px,6vh,60px);transform:translateX(-50%);z-index:4;width:min(520px,calc(100% - 24px));background:rgba(0,0,0,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:18px 20px;opacity:0;pointer-events:none;transition:opacity .4s}
+#help.on{opacity:1;pointer-events:auto}
+#help h2{margin:0 0 10px;font-size:17px}
+#help ol{margin:0;padding-left:20px;display:grid;gap:7px;font-size:14px}
+#help ol b{font-weight:600}
+#help .row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px;flex-wrap:wrap}
+#helpBtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);font-weight:800;color:var(--dim)}
+#play.wait{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,255,255,.12),var(--glow)}}
+</style>
+<section id="help" aria-label="Как играть">
+  <h2>Как играть</h2>
+  <ol>
+    <li><b>▶</b> — трек живёт сам: точка, рост, свет, вспышка, угасание. Линия сверху — сцены, на них можно нажать.</li>
+    <li><b>Ручки</b> — свет и звук разом. Ноль — этого нет.</li>
+    <li><b>~</b> под ручкой — она начинает дышать сама.</li>
+    <li><b>Круг</b> — барабаны. Тыкай в лучи или раскидай удары кнопками ±.</li>
+    <li><b>Клавиши</b> — твоя мелодия, каждая нота — вспышка.</li>
+  </ol>
+  <div class="row"><span class="lab">пробел — старт · 1–5 — сцены · P — панель</span><button id="helpClose" class="lab" style="border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--ink)">Понятно</button></div>
+</section>
+<button id="show">Показать панель · P</button>
+<section id="panel" aria-label="Панель управления">
+  <div id="top">
+    <button id="play" aria-label="Старт или пауза"><svg viewBox="0 0 20 20"><path id="playIcon" d="M5 3l12 7-12 7z"/></svg></button>
+    <div id="name">Свет<small id="partLab">Нажми ▶</small></div>
+    <div id="tl"><span class="lab">сцены</span><svg id="curve" aria-label="Сцены трека"></svg></div>
+    <div id="mode" role="group" aria-label="Режим"><button data-m="auto" class="on" title="Сцены идут сами">Авто</button><button data-m="hand" title="Текущая сцена повторяется">Рука</button></div>
+    <button id="helpBtn" aria-label="Как играть">?</button>
+    <button id="hide" aria-label="Скрыть панель">Скрыть · P</button>
+  </div>
+  <div id="body">
+    <div>
+      <div id="lights"></div>
+      <div id="combo"><b id="comboName">Сочетания</b><span id="comboText"></span><span id="bal"></span></div>
+      <div id="keys"></div>
+    </div>
+    <div id="seqWrap">
+      <svg id="seq" viewBox="-200 -200 400 400" aria-label="Секвенсор барабанов: внутри бочка, в середине малый, снаружи хэт"></svg>
+      <div id="seqNote"></div>
+      <div id="euclid" aria-label="Евклид: удары равномерно по кругу"></div>
+    </div>
+    <div id="side">
+      <div id="voices"></div>
+      <button id="rand">Перемешать звон · R</button>
+      <span class="lab" id="varLab"></span>
+      <div id="credits">Сэмплы барабанов: TR-808 Sample Set — Michael Fischer</div>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
+<script>
+{
+// ---------- ДАННЫЕ ----------
+// сцены трека, как куплеты: трек проходит их сам (Авто) или повторяет одну (Рука)
+// grow — размер облака, wave — крупность волн, peak — кульминация, level — высота кривой на шкале
+const parts = [
+  { name: 'Точка',    from: 0,  to: 4,  level: .12, grow: .8,   wave: 0, voices: ['pad', 'bells4'] },
+  { name: 'Рост',     from: 4,  to: 12, level: .5,  grow: .85,  wave: 0, voices: ['pad', 'bells8', 'sub'] },
+  { name: 'Свет',     from: 12, to: 28, level: .8,  grow: .9,   wave: 0, voices: ['pad', 'bells8', 'sub', 'drums'] },
+  { name: 'Вспышка',  from: 28, to: 36, level: 1,   grow: 1.05, wave: 1, peak: 1, voices: ['pad', 'bells16', 'sub', 'drums', 'fast'] },
+  { name: 'Угасание', from: 36, to: 44, level: .15, grow: .9,   wave: 0, voices: ['pad', 'bells4'] }
+]
+const LOOP = 44
+const BPM = 82 // барабаны идут вдвое быстрее — 164, как в драм-н-бейсе
+// соль-диез минор: G#m – B – D#m – F#, аккорд на каждый такт
+const chords = [
+  { notes: ['G#3', 'B3', 'D#4'],  root: 'G#1' },
+  { notes: ['F#3', 'B3', 'D#4'],  root: 'B1' },
+  { notes: ['F#3', 'A#3', 'D#4'], root: 'D#1' },
+  { notes: ['F#3', 'A#3', 'C#4'], root: 'F#1' }
+]
+// пентатоника соль-диез минор: любые ноты звучат вместе
+const notes = ['G#4', 'B4', 'C#5', 'D#5', 'F#5', 'G#5', 'B5']
+const sparkNotes = ['G#6', 'B6', 'C#7', 'D#7', 'F#6']
+const keyLetters = ['A', 'S', 'D', 'F', 'G', 'H', 'J']
+
+// свойства света: каждое двигает и картинку, и звук
+// 0 — этого нет ни в звуке, ни в свете; чем больше, тем сильнее
+const lights = [
+  { id: 'bright', name: 'Яркость',    sound: 'всё',     v: .7 },
+  { id: 'punch',  name: 'Удар',       sound: 'бочка',   v: .55 },
+  { id: 'wave',   name: 'Волна',      sound: 'бас',     v: .55 },
+  { id: 'glint',  name: 'Блеск',      sound: 'хэты',    v: .5 },
+  { id: 'trail',  name: 'Шлейф',      sound: 'зал',     v: .45 },
+  { id: 'split',  name: 'Расслоение', sound: 'эхо',     v: .3 }
+]
+const L = Object.fromEntries(lights.map(l => [l.id, l.v]))
+
+// сочетания: срабатывают, когда пара ручек выкручена
+const combos = [
+  { id: 'boom',  name: 'Взрыв',  text: 'бочка гремит, свет вспыхивает', test: () => L.punch > .75 && L.trail > .75 },
+  { id: 'shine', name: 'Сияние', text: 'сверху звенят искры',           test: () => L.bright > .75 && L.glint > .75 },
+  { id: 'fog',   name: 'Туман',  text: 'эхо не гаснет, свет плывёт',    test: () => L.trail > .75 && L.split > .75 }
+]
+const comboHint = 'выкрути пару до упора: Удар + Шлейф, Яркость + Блеск, Шлейф + Расслоение'
+let combo = null
+
+// голоса: у каждого свой канал
+const voices = [
+  { id: 'pad',   name: 'Пэд',          on: true },
+  { id: 'bass',  name: 'Саб 808',      on: true },
+  { id: 'arp',   name: 'Звон',         on: true },
+  { id: 'drums', name: 'Барабаны',     on: true },
+  { id: 'lead',  name: 'Мелодия',      on: true }
+]
+
+// секвенсор барабанов: 3 ряда по 16 шагов — один быстрый такт драм-н-бейса (164 BPM)
+const seq = {
+  kick:  [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+  snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+  hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]
+}
+const rows = [['kick', 50, 92], ['snare', 102, 144], ['hat', 154, 194]]
+const rowNames = { kick: 'бочка', snare: 'малый', hat: 'хэт' }
+const S = 'samples/'
+
+const state = { started: false, playing: false, mode: 'auto', step: -1, bar: 0, variation: 0 }
+// события для визуала: затухают сами
+const env = { kick: 0, snare: 0, bass: 0, arp: 0, lead: 0, high: 0, flash: 0, heart: 0, spark: 0, note: 0 }
+let arpPattern = []
+let a = {}
+let analyser = null
+
+// ---------- ЗВУК ----------
+
+async function buildAudio () {
+  const limiter = new Tone.Limiter(-1).toDestination()
+  const out = new Tone.Compressor({ threshold: -18, ratio: 3, attack: .01, release: .2 }).connect(new Tone.Gain(1.7).connect(limiter))
+  Tone.getDestination().volume.value = -2
+  // анализ звука, как audioAnalysis в TouchDesigner
+  analyser = new Tone.Analyser('fft', 2048)
+  analyser.smoothing = 0
+  limiter.connect(analyser)
+
+  const ch = {}
+  voices.forEach(vc => { ch[vc.id] = new Tone.Channel(0).connect(out) })
+
+  // Хор: сэмплы «а-а», аккорд на такт
+  // Пэд: широкие «пилы» аккордом; со сцены «Свет» он проседает под бочку, как в треке-референсе
+  const padReverb = new Tone.Reverb({ decay: 6, wet: .4 }).connect(ch.pad)
+  const padChorus = new Tone.Chorus(.6, 4, .4).start().connect(padReverb)
+  // padDuck: пэд проседает на каждой бочке (sidechain), отсюда «дыхание» и паузы между ударами
+  const padDuck = new Tone.Gain(1).connect(padChorus)
+  const padFilter = new Tone.Filter(3000, 'lowpass').connect(padDuck)
+  const pad = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fatsawtooth', count: 5, spread: 24 }, envelope: { attack: .25, decay: .3, sustain: .8, release: 1.6 } }).connect(padFilter)
+  pad.volume.value = -8
+
+  // Саб: чистая синусоида на весь такт, чуть подогретая; проседает под бочку
+  const bassFilter = new Tone.Filter(900, 'lowpass').connect(ch.bass)
+  const subDrive = new Tone.Distortion(.1).connect(bassFilter)
+  const bassDuck = new Tone.Gain(1).connect(subDrive)
+  const bass = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: .02, decay: .1, sustain: 1, release: .25 } }).connect(bassDuck)
+
+  // Звон: мягкая высокая тянущаяся нота, которую слегка «нарезает» тремоло — принцип звука «тынь-тынь» из референса
+  const arpDelay = new Tone.FeedbackDelay('8n.', .3).connect(ch.arp)
+  const bellVerb = new Tone.Reverb({ decay: 5, wet: .55 }).connect(arpDelay)
+  const bellFilter = new Tone.Filter(8000, 'lowpass').connect(bellVerb)
+  const tremolo = new Tone.Tremolo({ frequency: Tone.Time('8n').toFrequency(), depth: .5, spread: 0 }).start().connect(bellFilter)
+  const arp = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'custom', partials: [1, 0, .12] }, envelope: { attack: .2, decay: .3, sustain: .8, release: 1.2 } }).connect(tremolo)
+  arp.volume.value = -12
+
+  // Барабаны драм-н-бейса: бочка и хэты TR-808, малый барабан синтезирован (тело + щелчок шума); зал для «Шлейфа» и «Взрыва»
+  const hall = new Tone.Reverb({ decay: 6, wet: 1 }).connect(ch.drums)
+  const drumSend = new Tone.Gain(0).connect(hall)
+  const kickSend = new Tone.Gain(0).connect(hall)
+  const drive = new Tone.Distortion(.2).connect(ch.drums)
+  drive.connect(drumSend)
+  const kit = new Tone.Players({ kick: 'kick.wav', hat: 'hat.wav', hatg: 'hat.wav', ohat: 'ohat.wav' }, { baseUrl: S + 'drums/' }).connect(drive)
+  kit.player('kick').connect(kickSend)
+  const snareBus = new Tone.Volume(-6).connect(drive)
+  const snareBody = new Tone.MembraneSynth({ pitchDecay: .02, octaves: 2, envelope: { attack: .001, decay: .12, sustain: 0 } }).connect(snareBus)
+  const snareSnap = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: .001, decay: .16, sustain: 0 } }).connect(new Tone.Filter(1800, 'highpass').connect(snareBus))
+  snareSnap.volume.value = -4
+  // удары «сердца» точки: отдельная тихая бочка, не зависит от секвенсора
+  const heart = new Tone.Player({ url: S + 'drums/kick.wav' }).connect(ch.bass)
+  heart.volume.value = -6
+
+  // Мелодия: играешь сама с клавиш
+  const leadReverb = new Tone.Reverb({ decay: 5, wet: .4 }).connect(ch.lead)
+  const leadDelay = new Tone.PingPongDelay('8n.', .35).connect(leadReverb)
+  const leadFilter = new Tone.Filter({ type: 'highpass', frequency: 300 }).connect(leadDelay)
+  // мягкий синтезаторный лид с лёгким вибрато, как «стеклянная флейта»
+  const leadVibrato = new Tone.Vibrato(5, .06).connect(leadFilter)
+  const lead = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'custom', partials: [1, .25, .12, .04] }, envelope: { attack: .03, decay: .3, sustain: .5, release: 1.1 } }).connect(leadVibrato)
+  lead.volume.value = -16
+
+  await Tone.loaded()
+  await Promise.all([padReverb.ready, leadReverb.ready, hall.ready, bellVerb.ready])
+  a = { ch, pad, padFilter, padChorus, padReverb, padDuck, tremolo, bass, bassDuck, subDrive, bassFilter, snareBus, snareBody, snareSnap, arp, arpDelay, bellFilter, kit, heart, drive, drumSend, kickSend, lead, leadDelay, leadReverb }
+  applyLight()
+  voices.forEach((vc, i) => applyVoice(i))
+
+  Tone.getTransport().bpm.value = BPM
+  Tone.getTransport().loop = true
+  setLoop()
+  newArp()
+  new Tone.Loop(time => { try { tick(time) } catch (e) { console.warn(e.message) } }, '16n').start(0)
+  // барабаны идут вдвое быстрее остального: шаг — 32-я на 82, то есть 16-я на 164
+  new Tone.Loop(time => { try { drumTick(time) } catch (e) { console.warn(e.message) } }, '32n').start(0)
+}
+
+// одна функция переводит свойства света в параметры звука (визуал читает L сам, в кадре)
+function applyLight () {
+  combo = combos.find(c => c.test()) || null
+  showCombo()
+  const energy = (L.punch + L.wave + L.glint + Math.max(0, L.bright - .4)) / 3.6
+  const cut = Math.max(0, energy - .55) * 12
+  document.getElementById('bal').textContent = cut > .5 ? `автобаланс −${cut.toFixed(1)} дБ` : ''
+  if (!a.ch) return
+  const r = (p, v) => p.rampTo(v, .08)
+  // громкость от 0: ноль — тишина, дальше по нарастающей
+  const vol = (v, lo, hi) => v < .02 ? -80 : lo + (hi - lo) * Math.sqrt(v)
+  const fog = combo?.id === 'fog'
+  r(a.padFilter.frequency, 700 + L.bright * L.bright * 7000)
+  r(a.bellFilter.frequency, 1200 + L.bright * L.bright * 3000)
+  r(a.bassFilter.frequency, 250 + L.bright * 1200)
+  r(a.padReverb.wet, L.trail * .95)
+  r(a.leadReverb.wet, L.trail * .85)
+  r(a.drumSend.gain, L.trail * .35)
+  r(a.kickSend.gain, combo?.id === 'boom' ? .9 : 0)
+  r(a.kit.player('kick').volume, vol(L.punch, -26, -5))
+  r(a.snareBus.volume, vol(L.punch, -24, -4))
+  a.drive.distortion = L.punch * .7
+  r(a.bass.volume, vol(L.wave, -27, -5))
+  a.subDrive.distortion = .02 + L.wave * .15
+  r(a.kit.player('hat').volume, vol(L.glint, -32, -9))
+  r(a.kit.player('hatg').volume, vol(L.glint, -44, -21))
+  r(a.kit.player('ohat').volume, vol(L.glint, -34, -12))
+  r(a.arpDelay.wet, L.split * .7)
+  r(a.leadDelay.wet, L.split * .7)
+  r(a.arpDelay.feedback, fog ? .7 : .35)
+  a.padChorus.depth = .1 + L.split * .9
+  // Яркость — общий свет: от 0 до 40% звук проявляется из тишины
+  r(Tone.getDestination().volume, vol(Math.min(1, L.bright / .4), -40, -2) - cut)
+}
+
+function applyVoice (i) {
+  if (!a.ch) return
+  a.ch[voices[i].id].mute = !voices[i].on
+}
+
+function newArp () {
+  // звон держится на фа-диез (она есть во всех четырёх аккордах); перемешиваем вторую ноту над ней
+  arpPattern = Array.from({ length: 8 }, () => Math.floor(Math.random() * 3))
+  state.variation++
+  document.getElementById('varLab').textContent = 'вариация ' + state.variation
+}
+
+function partAt (bar) { return parts.find(p => bar >= p.from && bar < p.to) }
+
+// режим «Рука»: текущая часть повторяется по кругу
+function setLoop () {
+  const tr = Tone.getTransport()
+  if (state.mode === 'auto') { tr.loopStart = 0; tr.loopEnd = LOOP + 'm'; return }
+  const p = partAt(state.bar)
+  tr.loopStart = p.from + 'm'; tr.loopEnd = p.to + 'm'
+}
+
+function flash (id) {
+  const el = document.querySelector(`[data-v="${id}"] .dot i`)
+  if (!el) return
+  el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 90)
+}
+
+const draw = (fn, time) => Tone.getDraw().schedule(fn, time)
+
+function tick (time) {
+  const tr = Tone.getTransport()
+  const s16 = Math.round(tr.getTicksAtTime(time) / (tr.PPQ / 4))
+  const bar = Math.floor(s16 / 16) % LOOP, step = s16 % 16
+  const part = partAt(bar)
+  const on = n => part.voices.includes(n)
+  const ci = bar % 4, chord = chords[ci]
+  const s16dur = Tone.Time('16n').toSeconds()
+  draw(() => { state.bar = bar }, time)
+
+  if (step === 0 && bar % 8 === 0 && state.mode === 'auto') draw(newArp, time)
+
+  // «сердце» точки: три удара в начале (на третьем точка выпускает волны) и в угасании
+  const heartHit = (step === 0 && [1, 2, 3, 41, 42].includes(bar)) || (step === 8 && bar === 41)
+  if (heartHit) {
+    const strong = bar === 3 || (bar === 41 && step === 0)
+    a.heart.volume.setValueAtTime(strong ? -2 : -8, time)
+    a.heart.start(time)
+    draw(() => { env.heart = strong ? 1 : .75 }, time)
+  }
+
+  // Пэд: аккорд на каждый такт; с барабанами — громче
+  if (step === 0 && on('pad')) {
+    const voicing = [Tone.Frequency(chord.root).transpose(12).toNote(), ...chord.notes]
+    a.pad.triggerAttackRelease(voicing, '1m', time, on('drums') ? .7 : .25)
+    draw(() => flash('pad'), time)
+  }
+  // Саб: одна нота на такт; в каждом четвёртом такте с барабанами обрывается раньше — пауза
+  if (on('sub') && step === 0) {
+    const gap = on('drums') && ci === 3
+    a.bass.triggerAttackRelease(chord.root, gap ? s16dur * 10 : s16dur * 15.8, time, .9)
+    draw(() => { env.bass = 1; flash('bass') }, time)
+  }
+  // Звон: тянущаяся фа-диез, которую режет тремоло; с «Роста» над ней появляется вторая нота аккорда
+  const every = on('bells16') ? 1 : on('bells8') ? 2 : on('bells4') ? 4 : 0
+  if (every && step % 8 === 0) {
+    a.tremolo.frequency.setValueAtTime(Tone.Time(every === 1 ? '16n' : every === 2 ? '8n' : '4n').toFrequency(), time)
+    const v = every === 4 ? .55 : .7
+    a.arp.triggerAttackRelease('F#5', s16dur * 7.6, time, v)
+    if (every < 4) {
+      const pick = arpPattern[(ci * 2 + step / 8) % 8]
+      let second = Tone.Frequency(chord.notes[pick]).transpose(24)
+      if (second.toNote() === 'F#5') second = Tone.Frequency(chord.notes[(pick + 1) % 3]).transpose(24)
+      const up = Math.random() < L.glint * .2 ? 12 : 0
+      a.arp.triggerAttackRelease(second.transpose(up).toNote(), s16dur * 7.6, time, v * .45)
+    }
+  }
+  if (every && step % every === 0) draw(() => { env.arp = 1; if (step % 4 === 0) flash('arp') }, time)
+  if (combo?.id === 'shine' && step % 2 === 0 && Math.random() < .35) {
+    a.arp.triggerAttackRelease(sparkNotes[Math.floor(Math.random() * sparkNotes.length)], '16n', time, .5)
+    draw(() => { env.spark = 1 }, time)
+  }
+}
+
+// sidechain: громкость проваливается на бочке и за ~0,2 с возвращается
+function duck (gain, depth, time) {
+  gain.gain.cancelScheduledValues(time)
+  gain.gain.setValueAtTime(depth, time)
+  gain.gain.linearRampToValueAtTime(1, time + .22)
+}
+
+// Барабаны драм-н-бейса: 16 шагов круга = один быстрый такт (полтакта основного трека)
+function drumTick (time) {
+  const tr = Tone.getTransport()
+  const s32 = Math.round(tr.getTicksAtTime(time) / (tr.PPQ / 8))
+  const bar = Math.floor(s32 / 32) % LOOP, step = s32 % 16
+  const part = partAt(bar)
+  const on = n => part.voices.includes(n)
+  const s32dur = Tone.Time('32n').toSeconds()
+  draw(() => { state.step = step }, time)
+  if (!on('drums') || !voices[3].on) return
+  const p = n => a.kit.player(n)
+  if (seq.kick[step]) {
+    p('kick').start(time)
+    duck(a.bassDuck, .3, time); duck(a.padDuck, .15, time)
+    draw(() => { env.kick = 1; flash('drums'); if (combo?.id === 'boom') env.flash = .5 }, time)
+  }
+  if (seq.snare[step]) {
+    a.snareBody.triggerAttackRelease('G3', '16n', time)
+    a.snareSnap.triggerAttackRelease('16n', time)
+    draw(() => { env.snare = 1 }, time)
+  }
+  // блеск: тихие шестнадцатые между хэтами, на максимуме и во «Вспышке» — дробь в конце такта
+  const roll = (L.glint > .85 || on('fast')) && step === 14 && bar % 2 === 1
+  if (roll) { for (let i = 0; i < 4; i++) p('hatg').start(time + i * s32dur); draw(() => { env.high = 1 }, time) }
+  else if (seq.hat[step]) { p(step === 14 && L.glint > .4 ? 'ohat' : 'hat').start(time); draw(() => { env.high = Math.max(env.high, .7) }, time) }
+  else if (L.glint > .3 && step % 2 === 1) { p('hatg').start(time); draw(() => { env.high = Math.max(env.high, .3) }, time) }
+}
+
+// ---------- КОМПОНЕНТЫ ИНТЕРФЕЙСА ----------
+// Knob: дуга света, тянуть вверх-вниз
+function Knob (value, onChange, label) {
+  const el = document.createElement('div')
+  el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', label)
+  const R = 26, len = 2 * Math.PI * R * .75
+  el.innerHTML = `<svg viewBox="-32 -32 64 64"><circle r="${R}" fill="none" stroke="#3a3638" stroke-width="3" stroke-dasharray="${len} 999" transform="rotate(135)" stroke-linecap="round"/>
+    <circle class="arc" r="${R}" fill="none" stroke="#fff" stroke-width="3" transform="rotate(135)" stroke-linecap="round" filter="url(#glowK)"/>
+    <circle class="pin" r="3" fill="#fff"/></svg>`
+  const arc = el.querySelector('.arc'), pin = el.querySelector('.pin')
+  const paint = v => {
+    arc.setAttribute('stroke-dasharray', `${len * v} 999`)
+    arc.style.opacity = .35 + .65 * v
+    const ang = (135 + 270 * v) * Math.PI / 180
+    pin.setAttribute('cx', Math.cos(ang) * R); pin.setAttribute('cy', Math.sin(ang) * R)
+    el.setAttribute('aria-valuenow', Math.round(v * 100))
+  }
+  const set = v => { value = Math.min(1, Math.max(0, v)); paint(value); onChange(value) }
+  let y0 = 0, v0 = value
+  el.addEventListener('pointerdown', e => { y0 = e.clientY; v0 = value; el.setPointerCapture(e.pointerId) })
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) set(v0 + (y0 - e.clientY) / 160) })
+  el.addEventListener('wheel', e => { e.preventDefault(); set(value - e.deltaY / 800) }, { passive: false })
+  el.addEventListener('keydown', e => {
+    const d = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? .05 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -.05 : 0
+    if (d) { e.preventDefault(); e.stopPropagation(); set(value + d) }
+  })
+  paint(value)
+  el.paint = v => { value = v; paint(v) }
+  return el
+}
+
+// LightControl: свойство света, ручка и что происходит со звуком
+function LightControl (lt) {
+  const el = document.createElement('div')
+  el.className = 'lt'
+  el.innerHTML = `<div class="ln">${lt.name}</div>`
+  const val = document.createElement('span'); val.className = 'val'
+  const show = () => { val.textContent = Math.round(L[lt.id] * 100) + '%' }
+  lt.base = L[lt.id]
+  const knob = Knob(L[lt.id], v => { L[lt.id] = v; lt.base = v; show(); applyLight() }, lt.name)
+  el.appendChild(knob)
+  // «дыхание»: ручка сама плавает вокруг выставленного значения (LFO)
+  const br = document.createElement('button')
+  br.className = 'breath'; br.textContent = '~'; br.setAttribute('aria-label', 'Дыхание: ' + lt.name)
+  br.onclick = () => { lt.breath = !lt.breath; br.classList.toggle('on', lt.breath); if (!lt.breath) { L[lt.id] = lt.base; knob.paint(lt.base); show(); applyLight() } }
+  lt.update = () => { knob.paint(L[lt.id]); show() }
+  const row = document.createElement('div'); row.className = 'lrow'
+  row.append(val, br)
+  el.appendChild(row)
+  const s = document.createElement('div'); s.className = 'ls'; s.textContent = lt.sound
+  el.appendChild(s)
+  show()
+  return el
+}
+
+function showCombo () {
+  document.getElementById('combo').classList.toggle('on', !!combo)
+  document.getElementById('comboName').textContent = combo ? combo.name : 'Сочетания'
+  document.getElementById('comboText').textContent = combo ? combo.text : comboHint
+}
+
+// VoiceToggle: точка-включатель голоса
+function VoiceToggle (vc, i) {
+  const el = document.createElement('div')
+  el.className = 'voice' + (vc.on ? '' : ' off'); el.dataset.v = vc.id
+  el.innerHTML = `<button class="dot" aria-label="Включить или выключить: ${vc.name}"><i></i></button>${vc.name}`
+  el.querySelector('.dot').onclick = () => { vc.on = !vc.on; el.classList.toggle('off', !vc.on); applyVoice(i) }
+  return el
+}
+
+// RaySequencer: лучи по кругу, 3 кольца
+const seqEl = document.getElementById('seq')
+function drawSeq () {
+  let h = '<defs><filter id="glow" filterUnits="userSpaceOnUse" x="-200" y="-200" width="400" height="400"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
+  h += '<circle r="6" fill="#fff" filter="url(#glow)"/>'
+  rows.forEach(([row, r0, r1]) => {
+    for (let s = 0; s < 16; s++) {
+      const ang = (s / 16) * Math.PI * 2 - Math.PI / 2
+      const c = Math.cos(ang), sn = Math.sin(ang)
+      const x0 = (c * r0).toFixed(1), y0 = (sn * r0).toFixed(1), x1 = (c * r1).toFixed(1), y1 = (sn * r1).toFixed(1)
+      h += `<g data-row="${row}" data-s="${s}"><line class="ray ${seq[row][s] ? 'on' : ''}" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/><line class="hitbox" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/></g>`
+    }
+  })
+  seqEl.innerHTML = h
+}
+// Euclid: k ударов как можно ровнее по 16 шагам (алгоритм Евклида / Бьорклунда)
+function euclid (k, n = 16) {
+  return Array.from({ length: n }, (_, i) => (k > 0 && Math.floor(i * k / n) !== Math.floor((i - 1) * k / n)) ? 1 : 0)
+}
+const count = row => seq[row].reduce((m, x) => m + x, 0)
+function EuclidControl (row) {
+  const el = document.createElement('div')
+  el.className = 'eu'
+  el.innerHTML = `<span>${rowNames[row]}</span><button data-d="-1" aria-label="Меньше: ${rowNames[row]}">−</button><b></b><button data-d="1" aria-label="Больше: ${rowNames[row]}">+</button>`
+  const num = el.querySelector('b')
+  el.update = () => { num.textContent = count(row) }
+  el.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return
+    const k = Math.min(16, Math.max(0, count(row) + +b.dataset.d))
+    seq[row] = euclid(k)
+    drawSeq(); updateEuclid()
+  }
+  return el
+}
+const euclidEls = rows.map(([row]) => EuclidControl(row))
+euclidEls.forEach(el => document.getElementById('euclid').appendChild(el))
+function updateEuclid () { euclidEls.forEach(el => el.update()) }
+
+seqEl.addEventListener('click', e => {
+  const g = e.target.closest('g[data-row]'); if (!g) return
+  const row = g.dataset.row, s = +g.dataset.s
+  seq[row][s] = seq[row][s] ? 0 : 1
+  g.querySelector('.ray').classList.toggle('on', !!seq[row][s])
+  updateEuclid()
+})
+
+// PartTimeline: кривая жизни света
+const curve = document.getElementById('curve')
+function drawCurve () {
+  const w = curve.clientWidth || 600, H = 64, top = 8, base = 40
+  const x = bar => (bar / LOOP) * w, y = lvl => base - (base - top) * lvl
+  let d = `M0 ${y(0)}`
+  parts.forEach(p => { d += ` C${x(p.from + 1.5)} ${y(p.level)} ${x(p.from + 2)} ${y(p.level)} ${x(p.from + (p.to - p.from) / 2)} ${y(p.level)} S${x(p.to - .5)} ${y(p.level)} ${x(p.to)} ${y(p.level)}` })
+  let svg = `<defs><filter id="glowK" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient></defs>`
+  parts.forEach((p, i) => {
+    svg += `<g class="seg" data-i="${i}" style="cursor:pointer"><rect x="${x(p.from)}" y="0" width="${x(p.to) - x(p.from)}" height="${H}" fill="transparent"/>
+      <line x1="${x(p.from)}" x2="${x(p.from)}" y1="${top}" y2="${base + 4}" stroke="#3a3638"/>
+      <text x="${x(p.from) + 5}" y="${base + 18}" font-size="11" fill="#8f8a8e" class="segName">${w < 480 ? i + 1 : (i + 1) + ' ' + p.name}</text></g>`
+  })
+  svg += `<path d="${d}" fill="none" stroke="url(#fade)" stroke-width="2" filter="url(#glowK)"/>`
+  svg += '<circle id="head" r="5" fill="#fff" filter="url(#glowK)"/>'
+  curve.innerHTML = svg
+  curve.querySelectorAll('.seg').forEach(g => { g.onclick = () => jump(+g.dataset.i) })
+}
+function placeHead (pos) {
+  const w = curve.clientWidth || 600, base = 40, top = 8
+  const bar = Math.min(LOOP - .001, pos), p = partAt(Math.floor(bar))
+  const head = document.getElementById('head'); if (!head) return
+  head.setAttribute('cx', (bar / LOOP) * w); head.setAttribute('cy', base - (base - top) * p.level)
+  curve.querySelectorAll('.segName').forEach((t, i) => { t.setAttribute('fill', parts[i] === p ? '#fff' : '#8f8a8e') })
+  document.getElementById('partLab').textContent = (state.playing ? 'Сцена: ' : 'Пауза · ') + p.name + (state.mode === 'hand' ? ' · повтор' : '')
+}
+
+// NoteKeys: капли света
+const keysEl = document.getElementById('keys')
+keysEl.innerHTML = notes.map((n, i) => `<button class="key" data-i="${i}" aria-label="Нота ${n}"><b>${n.replace(/\d/, '')}</b><span>${keyLetters[i]}</span></button>`).join('')
+function playNote (i) {
+  const k = keysEl.children[i]
+  k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 220)
+  if (!state.started || !voices[4].on) return
+  a.lead.triggerAttackRelease(notes[i], '4n', Tone.now(), .8)
+  env.lead = 1; env.note = 1; env.flash = Math.max(env.flash, .2)
+  flash('lead')
+}
+keysEl.addEventListener('pointerdown', e => { const b = e.target.closest('.key'); if (b) { e.preventDefault(); playNote(+b.dataset.i) } })
+
+// ---------- УПРАВЛЕНИЕ ----------
+// вход: звуки загружаются, но трек ждёт ▶
+async function enter () {
+  if (state.started) return
+  const go = document.getElementById('go')
+  go.textContent = 'Загружаю звуки…'
+  try { await Tone.start(); await buildAudio() } catch (e) { go.textContent = 'Звуки не загрузились — обнови страницу'; return }
+  state.started = true
+  document.getElementById('start').classList.add('off')
+  setHelp(true)
+}
+async function start () {
+  if (!state.started) await enter()
+  setHelp(false)
+  const tr = Tone.getTransport()
+  if (state.playing) { tr.pause(); a.bass.triggerRelease(); a.pad.releaseAll(); a.arp.releaseAll() } else tr.start('+0.1')
+  state.playing = !state.playing
+  setHelp(false)
+  document.getElementById('play').classList.toggle('on', state.playing)
+  document.getElementById('playIcon').setAttribute('d', state.playing ? 'M5 3h4v14H5zM11 3h4v14h-4z' : 'M5 3l12 7-12 7z')
+}
+function jump (i) {
+  state.bar = parts[i].from
+  if (!state.started) return
+  if (state.mode === 'hand') setLoop()
+  Tone.getTransport().position = parts[i].from + ':0:0'
+}
+const panel = document.getElementById('panel')
+function setHelp (show) {
+  document.getElementById('help').classList.toggle('on', show)
+  document.getElementById('play').classList.toggle('wait', state.started && !state.playing)
+}
+function setPanel (show) {
+  panel.classList.toggle('hide', !show)
+  document.getElementById('show').classList.toggle('on', !show)
+  fitCanvas()
+}
+document.getElementById('go').onclick = enter
+document.getElementById('play').onclick = start
+document.getElementById('hide').onclick = () => setPanel(false)
+document.getElementById('helpBtn').onclick = () => setHelp(!document.getElementById('help').classList.contains('on'))
+document.getElementById('helpClose').onclick = () => setHelp(false)
+document.getElementById('show').onclick = () => setPanel(true)
+document.getElementById('rand').onclick = () => { newArp(); const r = document.getElementById('rand'); r.classList.add('prism'); setTimeout(() => r.classList.remove('prism'), 300) }
+document.getElementById('mode').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return
+  state.mode = b.dataset.m
+  document.querySelectorAll('#mode button').forEach(x => x.classList.toggle('on', x === b))
+  if (state.started) setLoop()
+}
+addEventListener('keydown', e => {
+  if (e.repeat || e.metaKey || e.ctrlKey) return
+  const k = e.key.toLowerCase()
+  const ni = keyLetters.map(l => l.toLowerCase()).indexOf(k)
+  if (ni >= 0) playNote(ni)
+  if (k >= '1' && k <= '5') jump(+k - 1)
+  if (k === 'r') newArp()
+  if (k === 'p') setPanel(panel.classList.contains('hide'))
+  if (k === ' ') { e.preventDefault(); start() }
+  if (k === 'escape') setHelp(false)
+})
+
+const lightsEl = document.getElementById('lights')
+lights.forEach(lt => lightsEl.appendChild(LightControl(lt)))
+const voicesEl = document.getElementById('voices')
+voices.forEach((vc, i) => voicesEl.appendChild(VoiceToggle(vc, i)))
+drawSeq(); updateEuclid(); drawCurve(); placeHead(0); showCombo()
+
+// ---------- ВИЗУАЛ: облако точек, как в TouchDesigner ----------
+// Сетка N×N точек. Шум раскладывает их в 3D (Noise TOP «pose» → geo1), второй шум задаёт размер («scale»).
+// Дальше: RGB-задержка, лучи и шлейф (radialBlur → feedback), яркость от средних частот (level2)
+const cv = document.getElementById('gl')
+const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false })
+
+const NOISE = `
+vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;}
+vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 permute(vec4 x){return mod289(((x*34.)+1.)*x);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float snoise(vec3 v){
+ const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);
+ vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);
+ vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);
+ vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;
+ i=mod289(i);
+ vec4 p=permute(permute(permute(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+ float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;
+ vec4 j=p-49.*floor(p*ns.z*ns.z);
+ vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);
+ vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);
+ vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);
+ vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));
+ vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+ vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
+ vec4 nm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+ p0*=nm.x;p1*=nm.y;p2*=nm.z;p3*=nm.w;
+ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
+ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+`
+
+const pointsVert = `precision highp float;
+attribute vec2 aUV;
+uniform mat4 uMVP;uniform float uZ,uGrow,uPx,uScaleZ,uSpread,uWave;
+varying float vS;
+${NOISE}
+void main(){
+ // волны: «Волна» и часть трека задают крупность
+ vec2 q=(aUV-.5)*mix(1.,1.3,uWave);
+ vec3 p=vec3(snoise(vec3(q,uZ)),snoise(vec3(q+vec2(17.3,3.1),uZ)),snoise(vec3(q+vec2(41.7,9.2),uZ)));
+ p*=mix(.62,.95,uWave);
+ p+=mix(.1,.2,uWave)*vec3(snoise(vec3(q*2.4,uZ*1.3+5.)),snoise(vec3(q*2.4+11.,uZ*1.3)),snoise(vec3(q*2.4+23.,uZ*1.3)));
+ p*=uGrow;
+ float s=clamp(.5+.6*snoise(vec3(q*3.,uScaleZ)),0.,1.);
+ p*=uSpread;
+ gl_Position=uMVP*vec4(p,1.);
+ gl_PointSize=max(1.,uPx*(.3+1.2*s)/gl_Position.w);
+ vS=s;
+}`
+
+const pointsFrag = `precision mediump float;
+uniform float uAlpha;varying float vS;
+void main(){vec2 c=gl_PointCoord-.5;float d=dot(c,c);if(d>.25)discard;
+ float a=uAlpha*(1.-d*4.)*(.4+vS);gl_FragColor=vec4(a,a,a,1.);}`
+
+const quadVert = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
+
+// лучи и шлейф: radialBlur (красный размыт сильнее) → add → feedback
+const fbFrag = `precision highp float;
+uniform sampler2D uNow,uPrev;uniform vec2 uRes;uniform float uDecay,uRays,uLen;
+void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 c=vec2(.5);vec2 d=uv-c;
+ vec3 now=texture2D(uNow,uv).rgb;
+ vec3 acc=vec3(0.);float ws=0.;
+ for(int i=0;i<48;i++){float k=float(i)/48.;float w=1.-k*.6;
+  vec2 pr=c+d*(1.-k*uLen*1.04);vec2 off=vec2(-d.y,d.x)*(.04+.08*k);
+  acc.r+=(texture2D(uNow,pr).r+texture2D(uNow,pr+off).r+texture2D(uNow,pr-off).r+texture2D(uNow,pr+off.yx*.7).r)*.25*w;
+  acc.g+=texture2D(uNow,c+d*(1.-k*uLen)).g*w;
+  acc.b+=texture2D(uNow,c+d*(1.-k*uLen*.96)).b*w;ws+=w;}
+ acc/=ws;
+ vec3 cur=now+acc*uRays;
+ vec2 z=(uv-.5)*.997+.5;
+ gl_FragColor=vec4(cur+max(texture2D(uPrev,z).rgb*uDecay-2./255.,0.),1.);}`
+
+// яркость (brightness от mid, gamma 1.26), вспышка и точка в центре
+const postFrag = `precision highp float;
+uniform sampler2D uTex;uniform vec2 uRes;uniform float uBright,uFlash,uDot;
+void main(){
+ vec2 uv=gl_FragCoord.xy/uRes;
+ vec3 col=texture2D(uTex,uv).rgb*uBright;
+ col=pow(col,vec3(1./1.26));
+ col=1.-exp(-col*1.5);
+ col+=uFlash;
+ float r=(.0055+.003*max(0.,uDot-.5))*uRes.y;
+ float dd=length(gl_FragCoord.xy-.5*uRes);
+ col+=vec3(smoothstep(r,r*.55,dd)+.35*exp(-dd*dd/(r*r*9.)))*uDot;
+ gl_FragColor=vec4(col,1.);
+}`
+
+function shader (type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s)
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s))
+  return s
+}
+function program (vs, fs, attr) {
+  const p = gl.createProgram()
+  gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs))
+  gl.bindAttribLocation(p, 0, attr); gl.linkProgram(p)
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p))
+  const u = {}
+  const cnt = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS)
+  for (let i = 0; i < cnt; i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n) }
+  return { p, u }
+}
+const points = program(pointsVert, pointsFrag, 'aUV')
+const fb = program(quadVert, fbFrag, 'a')
+const post = program(quadVert, postFrag, 'a')
+
+const N = innerWidth < 700 ? 200 : 300
+const grid = new Float32Array(N * N * 2)
+for (let y = 0, k = 0; y < N; y++) for (let x = 0; x < N; x++) { grid[k++] = x / (N - 1); grid[k++] = y / (N - 1) }
+const gridBuf = gl.createBuffer()
+gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf); gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW)
+const quadBuf = gl.createBuffer()
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+gl.enableVertexAttribArray(0)
+
+const target = () => ({ tex: gl.createTexture(), fbo: gl.createFramebuffer() })
+const scene = target(), fbA = target(), fbB = target()
+let W = 0, H = 0, sw = 0, sh = 0
+function setup (t, w, h) {
+  gl.bindTexture(gl.TEXTURE_2D, t.tex)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0)
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT)
+}
+function resize () {
+  const dpr = Math.min(devicePixelRatio || 1, 2)
+  const w = cv.clientWidth, h = cv.clientHeight
+  if (!w || !h) return
+  W = Math.floor(w * dpr); H = Math.floor(h * dpr)
+  if (cv.width === W && cv.height === H) return
+  cv.width = W; cv.height = H
+  const sc = w < 700 ? .6 : .75
+  sw = Math.max(1, Math.floor(W * sc)); sh = Math.max(1, Math.floor(H * sc))
+  setup(scene, sw, sh); setup(fbA, sw, sh); setup(fbB, sw, sh)
+}
+// визуал занимает место над панелью; когда панель скрыта — весь экран
+function fitCanvas () {
+  const hidden = panel.classList.contains('hide')
+  document.documentElement.style.setProperty('--ph', hidden ? '0px' : panel.offsetHeight + 'px')
+  resize()
+}
+new ResizeObserver(fitCanvas).observe(panel)
+addEventListener('resize', () => { drawCurve(); fitCanvas() })
+fitCanvas()
+
+// матрицы камеры
+function mul (m, n) {
+  const o = new Float32Array(16)
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    let s = 0; for (let k = 0; k < 4; k++) s += m[k * 4 + r] * n[c * 4 + k]; o[c * 4 + r] = s
+  }
+  return o
+}
+function persp (fov, asp, n, f) {
+  const t = 1 / Math.tan(fov / 2)
+  return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0])
+}
+const rotY = r => new Float32Array([Math.cos(r), 0, -Math.sin(r), 0, 0, 1, 0, 0, Math.sin(r), 0, Math.cos(r), 0, 0, 0, 0, 1])
+const rotX = r => new Float32Array([1, 0, 0, 0, 0, Math.cos(r), Math.sin(r), 0, 0, -Math.sin(r), Math.cos(r), 0, 0, 0, 0, 1])
+const move = z => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -z, 1])
+
+// изинг: значение плавно догоняет цель
+const ease = (cur, to, speed, dt) => cur + (to - cur) * (1 - Math.exp(-speed * dt))
+const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x) }
+const burst = x => { x = Math.min(1, Math.max(0, x)); return 1 - Math.pow(1 - x, 3) }
+
+// уровень полосы частот в дБ
+function bandLevel (lo, hi) {
+  if (!analyser) return -100
+  const bins = analyser.getValue()
+  const hz = Tone.getContext().sampleRate / 2 / bins.length
+  let sum = 0, n = 0
+  for (let i = Math.floor(lo / hz); i < Math.floor(hi / hz); i++) { sum += Math.pow(10, bins[i] / 20); n++ }
+  return 20 * Math.log10(sum / n + 1e-9)
+}
+const listen = { mid: 0, peak: -55, high: 0, highPeak: -65 }
+const vis = { grow: .8, peak: 0, wave: 0, spread: 0, dot: 0, mid: .3, high: 0 }
+
+let last = performance.now(), t0 = last, lastStep = -2, breathTick = 0
+let zPos = 0, zScale = 0
+const zHist = new Array(16).fill(0)
+let ping = true
+
+function frame (now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now
+  const t = (now - t0) / 1000
+  const tr = Tone.getTransport()
+
+  // где мы в треке
+  let progress = 0, part = parts[0], pos = 0
+  if (state.started) {
+    pos = (tr.ticks / (tr.PPQ * 4)) % LOOP
+    part = partAt(Math.floor(pos))
+    progress = (pos - part.from) / (part.to - part.from)
+    placeHead(pos)
+    if (state.step !== lastStep) {
+      seqEl.querySelectorAll('.ray.now').forEach(r => r.classList.remove('now'))
+      seqEl.querySelectorAll(`g[data-s="${state.step}"] .ray`).forEach(r => r.classList.add('now'))
+      lastStep = state.step
+    }
+    const drumsHere = part.voices.includes('drums')
+    seqEl.classList.toggle('mute', !drumsHere)
+    document.getElementById('seqNote').textContent = drumsHere ? '' : 'барабаны — со сцены «Свет»'
+  }
+
+  // дыхание ручек: синус на ±0,3 вокруг значения, у каждой ручки свой темп
+  if (state.playing) {
+    let any = false
+    lights.forEach((lt, i) => {
+      if (!lt.breath) return
+      any = true
+      lt.phase = (lt.phase || 0) + dt * Math.PI * 2 / (5 + i * 1.3)
+      L[lt.id] = Math.min(1, Math.max(0, lt.base + .3 * Math.sin(lt.phase)))
+      lt.update()
+    })
+    if (any && (breathTick += dt) > .06) { breathTick = 0; applyLight() }
+  }
+  const decay = { flash: 6, kick: 5, snare: 4, bass: 3, arp: 5, lead: 3, high: 8, heart: 2.2, spark: 6, note: 3 }
+  for (const k in env) env[k] *= Math.exp(-dt * (decay[k] || 5))
+
+  // форма: часть трека + ручки света
+  vis.grow = ease(vis.grow, part.grow * (1 + .12 * env.note), 2, dt)
+  vis.wave = ease(vis.wave, Math.min(1.3, Math.max(-.3, part.wave + (L.wave - .5) * 1.1)), .8, dt)
+  vis.peak = ease(vis.peak, part.peak || 0, .7, dt)
+
+  // сценарий в секундах от начала части: точка → три удара сердца → волны; в угасании наоборот
+  const barSec = 240 / BPM
+  const partSec = (part.to - part.from) * barSec
+  const ts = progress * partSec
+  let spreadT = 1, dotT = 0
+  if (!state.started) { spreadT = 0; dotT = .3 }
+  else if (part === parts[0]) {
+    const release = 3 * barSec, wavesFrom = release + .4
+    const dotLife = smooth(ts / 3) * (1 - smooth((ts - release) / .7))
+    dotT = dotLife * (.2 + .7 * vis.mid + 1.1 * env.heart)
+    spreadT = ts < wavesFrom ? 0 : .5 * burst((ts - wavesFrom) / (partSec - wavesFrom))
+  } else if (part === parts[1]) {
+    spreadT = .5 + .5 * smooth(progress)
+  } else if (part === parts[parts.length - 1]) {
+    const shrink = 5 * barSec, dotFrom = shrink - .3, dotEnd = shrink + 1.5 * barSec
+    const x = Math.min(1, ts / shrink)
+    spreadT = ts < shrink ? 1 - (x * .55 + .45 * smooth(x)) : 0
+    const dotLife = smooth((ts - dotFrom) / .6) * (1 - smooth((ts - dotEnd) / 2.5))
+    dotT = dotLife * (.2 + .7 * vis.mid + 1.1 * env.heart)
+  }
+  // Волна на нуле: облако сжимается обратно в точку
+  const waveK = smooth(L.wave / .35)
+  spreadT *= .06 + .94 * waveK
+  if (state.started && state.playing) dotT = Math.max(dotT, (1 - waveK) * (.3 + .6 * vis.mid + env.kick * L.punch))
+  vis.spread = ease(vis.spread, spreadT, 6, dt)
+  vis.dot = dotT * (1 - smooth(vis.spread / .3))
+
+  // как в видео: яркость идёт за средними частотами (пэд, звон, мелодия) почти без задержки
+  const live = state.started && state.playing
+  const raw = live ? bandLevel(300, 3500) : -100
+  listen.peak = raw > listen.peak ? ease(listen.peak, raw, .7, dt) : Math.max(listen.peak - dt, -70)
+  listen.mid = ease(listen.mid, Math.min(1.3, Math.max(0, (raw - (listen.peak - 30)) / 30)), 10, dt)
+  const rawHigh = live ? bandLevel(5000, 11000) : -100
+  listen.highPeak = rawHigh > listen.highPeak ? ease(listen.highPeak, rawHigh, .7, dt) : Math.max(listen.highPeak - dt, -80)
+  listen.high = ease(listen.high, Math.min(1.3, Math.max(0, (rawHigh - (listen.highPeak - 24)) / 24)), 14, dt)
+  vis.mid = state.started ? listen.mid : .35
+  vis.high = listen.high
+
+  // скорость движения шума: чем больше событий в музыке, тем быстрее течёт облако
+  const fmsd = env.kick * 1.2 * (.5 + L.punch) + env.snare + env.bass * .4 + env.arp * .3 + env.lead * .8 + env.high * .3
+  zPos += dt * (.04 + .22 * fmsd + .08 * vis.peak) * (.3 + .7 * vis.spread) * (state.playing || !state.started ? 1 : 0)
+  zScale += dt * (.1 + .5 * env.high * (.5 + L.glint))
+  zHist.unshift(zPos); zHist.pop()
+
+  // 1. точки → scene, три прохода по каналам с задержкой во времени (Расслоение = сильнее задержка)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fbo)
+  gl.viewport(0, 0, sw, sh)
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT)
+  gl.useProgram(points.p)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE)
+  const mvp = mul(persp(.8, sw / sh, .1, 20), mul(move(3.0), mul(rotX(.35 + .1 * Math.sin(t * .13)), rotY(t * .12))))
+  const pu = points.u
+  const kickHit = env.kick * 1.7 * L.punch
+  gl.uniformMatrix4fv(pu.uMVP, false, mvp)
+  gl.uniform1f(pu.uGrow, vis.grow * (1 + .05 * kickHit))
+  gl.uniform1f(pu.uSpread, vis.spread); gl.uniform1f(pu.uWave, vis.wave)
+  gl.uniform1f(pu.uScaleZ, zScale)
+  gl.uniform1f(pu.uPx, sh * .0045 * (1 + .4 * kickHit))
+  const dens = (300 * 300) / (N * N)
+  const lag = Math.round(L.split * 6 + (combo?.id === 'fog' ? 2 : 0))
+  const delay = [0, lag, lag * 2]
+  for (let c = 0; c < 3; c++) {
+    gl.colorMask(c === 0, c === 1, c === 2, false)
+    gl.uniform1f(pu.uZ, zHist[delay[c]])
+    gl.uniform1f(pu.uAlpha, .011 * dens * (1 + 1.2 * kickHit) * (1 + .45 * vis.peak) * Math.min(1, vis.spread / .15) * (.45 + .55 * vis.spread))
+    gl.drawArrays(gl.POINTS, 0, N * N)
+  }
+  gl.colorMask(true, true, true, true)
+  gl.disable(gl.BLEND)
+
+  // 2. лучи и шлейф
+  const src = ping ? fbA : fbB, dst = ping ? fbB : fbA
+  ping = !ping
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo)
+  gl.useProgram(fb.p)
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex); gl.uniform1i(fb.u.uNow, 0)
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, src.tex); gl.uniform1i(fb.u.uPrev, 1)
+  gl.uniform2f(fb.u.uRes, sw, sh)
+  // Шлейф: насколько долго гаснет прошлый кадр
+  gl.uniform1f(fb.u.uDecay, Math.min(.92, .35 + .5 * L.trail + .08 * vis.peak + (combo?.id === 'boom' || combo?.id === 'fog' ? .06 : 0)))
+  // лучи растут как квадрат громкости; Блеск усиливает лучи на высоких, Удар — на бочке
+  // лучи: Блеск 0 — лучей нет; ноты с клавиш дают свой луч
+  const glint = 2 * L.glint
+  const rays = Math.min(1, vis.spread / .3) * (glint * ((.05 + 1.1 * vis.mid * vis.mid) * (1 + .6 * vis.peak) + .7 * env.snare * L.punch + vis.peak * (.5 + 1.6 * vis.high + .8 * env.snare)) + .45 * kickHit + 1.2 * env.spark) + 1.4 * env.note
+  gl.uniform1f(fb.u.uRays, rays)
+  gl.uniform1f(fb.u.uLen, Math.min(.98, .72 + .2 * vis.peak + .12 * env.snare + .1 * vis.peak * vis.high + .08 * L.glint))
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+
+  // 3. яркость на экран: Яркость — общий множитель
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  gl.viewport(0, 0, W, H)
+  gl.useProgram(post.p)
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst.tex); gl.uniform1i(post.u.uTex, 0)
+  gl.uniform2f(post.u.uRes, W, H)
+  // Яркость 0 — темнота
+  const bri = Math.min(1, L.bright / .4) * (.6 + .9 * L.bright)
+  gl.uniform1f(post.u.uBright, (.04 + vis.mid * 2) * (1 + .25 * vis.peak + .35 * vis.peak * vis.high) * bri)
+  gl.uniform1f(post.u.uFlash, env.flash * .2 * bri)
+  gl.uniform1f(post.u.uDot, vis.dot * Math.min(1, .25 + bri))
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+}
+</script>
+</body>
+</html>
