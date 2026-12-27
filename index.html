@@ -54,7 +54,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
 #mode button{padding:6px 12px;border-radius:999px;font-size:13px;min-height:32px;color:var(--dim)}
 #mode button.on{background:var(--ink);color:#000;font-weight:600}
 #hide{border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:38px;font-size:13px;color:var(--dim)}
-#body{display:grid;grid-template-columns:minmax(0,1fr) 200px minmax(0,.55fr);gap:22px;margin-top:10px;align-items:start}
+#body{display:grid;grid-template-columns:200px minmax(0,1fr) 220px;grid-template-areas:"who how rhythm" "who mel rhythm";gap:14px 26px;margin-top:12px;align-items:start}
+.blk{display:grid;gap:8px;align-content:start;border-top:1px solid var(--line);padding-top:10px}
+.blk h3{margin:0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--ink)}
+.blk p{margin:-4px 0 2px;font-size:11px;color:var(--dim);line-height:1.3}
+#bWho{grid-area:who}#bHow{grid-area:how}#bMel{grid-area:mel}#bRhythm{grid-area:rhythm}
 #lights{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .lt{display:grid;gap:2px;justify-items:center;text-align:center}
 .lt .ln{font-weight:600;font-size:13px}
@@ -65,11 +69,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
 .lrow{display:flex;align-items:center;gap:4px}
 .breath{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);color:var(--dim);font-size:15px;line-height:1}
 .breath.on{color:#000;background:var(--ink);border-color:var(--ink);box-shadow:var(--glow)}
-#bal{min-height:1.3em;margin-top:6px}
-#keyMode{display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap}
+#bal{min-height:0}
+#keyMode{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #keyMode button{border:1px solid var(--line);border-radius:999px;padding:4px 12px;min-height:32px;font-size:12px;color:var(--dim)}
 #keyMode button.on{background:var(--ink);color:#000;border-color:var(--ink);font-weight:600}
-#keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+#keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 #keys.piano{display:flex;gap:3px}
 .piano .row{position:relative;display:flex;gap:3px;flex:1;height:96px}
 @media(max-width:700px){#keys.piano{flex-direction:column-reverse;gap:8px}.piano .row{flex:none;height:88px}}
@@ -94,7 +98,6 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
 .eu b{text-align:center;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
 .eu button{height:32px;border:1px solid var(--line);border-radius:50%;font-size:15px;line-height:1}
 .eu button:active{border-color:var(--ink);box-shadow:var(--glow)}
-#side{display:grid;gap:8px;align-content:start}
 #voices{display:grid;gap:0}
 .voice{display:flex;align-items:center;gap:4px;font-size:13px;min-height:36px}
 .voice.off{opacity:.45}
@@ -107,17 +110,15 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
 .dot i.hit{transform:scale(1.7)}
 #rand{border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;transition:box-shadow .3s,border-color .3s}
 #rand:active{border-color:var(--ink);box-shadow:var(--glow)}
-#credits{font-size:10px;color:#6c676b;line-height:1.3}
-@media(max-width:1000px){#body{grid-template-columns:minmax(0,1fr) 180px}#side{grid-column:1/-1;grid-template-columns:auto auto 1fr;align-items:center}#voices{display:flex;flex-wrap:wrap;gap:0 10px}}
+@media(max-width:1000px){#body{grid-template-columns:minmax(0,1fr) 200px;grid-template-areas:"how rhythm" "mel rhythm" "who who"}#voices{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0 18px}}
 @media(max-width:700px){
   #panel{max-height:60%;overflow-y:auto;overscroll-behavior:contain}
   #top{grid-template-columns:auto 1fr auto auto auto}
   #tl{grid-column:1/-1;order:5}
   #name small{white-space:normal}
-  #body{grid-template-columns:1fr}
+  #body{grid-template-columns:1fr;grid-template-areas:"how" "mel" "rhythm" "who"}
   #lights{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 4px}
   #seqWrap{max-width:240px;margin:0 auto;width:100%}
-  #side{grid-template-columns:1fr}
 }
 </style>
 <style>
@@ -135,12 +136,12 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
   <h2>Как играть</h2>
   <ol>
     <li><b>▶</b> — трек живёт сам: точка, рост, свет, вспышка, угасание. Линия сверху — сцены, на них можно нажать.</li>
-    <li><b>Ручки</b> — свет и звук разом. Свет открывает звук всех голосов, Призма делает его шире.</li>
-    <li><b>~</b> под ручкой — она начинает дышать сама.</li>
-    <li><b>Круг</b> — барабаны. Тыкай в лучи или раскидай удары кнопками ±.</li>
-    <li><b>Голоса</b> — «авто»: играют, когда хочет сцена; «вкл»: всегда; «выкл»: молчат.</li>
-    <li><b>Клавиши</b> — твоя мелодия, каждая нота — вспышка. «Все ноты» — пианино на две октавы, чтобы подбирать любые мелодии.</li>
+    <li><b>Кто играет</b> — музыканты группы: «авто» — вступают по сценам, «вкл» — всегда, «выкл» — молчат.</li>
+    <li><b>Как звучит</b> — ручки звукорежиссёра: Свет (глухо ↔ ярко), Призма (узко ↔ широко), Удар (барабаны), Шлейф (зал). Меняют и картинку. ~ под ручкой — она дышит сама.</li>
+    <li><b>Ритм</b> — что играет барабанщик. Тыкай лучи прямо во время музыки или раскидай удары кнопками ±.</li>
+    <li><b>Твоя мелодия</b> — клавиши, каждая нота — вспышка. «Все ноты» — пианино на две октавы.</li>
   </ol>
+  <p class="lab" style="margin:12px 0 0">Сэмплы барабанов: TR-808 Sample Set — Michael Fischer</p>
   <div class="row"><span class="lab">пробел — старт · 1–5 — сцены · P — панель</span><button id="helpClose" class="lab" style="border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--ink)">Понятно</button></div>
 </section>
 <button id="show">Показать панель · P</button>
@@ -154,23 +155,33 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
     <button id="hide" aria-label="Скрыть панель">Скрыть · P</button>
   </div>
   <div id="body">
-    <div>
-      <div id="lights"></div>
-      <div id="bal" class="lab"></div>
-      <div id="keyMode" role="group" aria-label="Клавиатура"><button data-k="penta" class="on">Пентатоника</button><button data-k="full">Все ноты</button><span class="lab" id="keyHint">любая нота звучит красиво</span></div>
-      <div id="keys"></div>
-    </div>
-    <div id="seqWrap">
-      <svg id="seq" viewBox="-200 -200 400 400" aria-label="Секвенсор барабанов: внутри бочка, в середине малый, снаружи хэт"></svg>
-      <div id="seqNote"></div>
-      <div id="euclid" aria-label="Евклид: удары равномерно по кругу"></div>
-    </div>
-    <div id="side">
+    <section class="blk" id="bWho" aria-label="Кто играет">
+      <h3>Кто играет</h3>
+      <p>авто — по сценам · вкл — всегда · выкл — молчит</p>
       <div id="voices"></div>
       <button id="rand">Перемешать звон · R</button>
       <span class="lab" id="varLab"></span>
-      <div id="credits">Сэмплы барабанов: TR-808 Sample Set — Michael Fischer</div>
-    </div>
+    </section>
+    <section class="blk" id="bHow" aria-label="Как звучит">
+      <h3>Как звучит</h3>
+      <p>ручки меняют звук всей группы — и свет вместе с ним</p>
+      <div id="lights"></div>
+      <div id="bal" class="lab"></div>
+    </section>
+    <section class="blk" id="bMel" aria-label="Твоя мелодия">
+      <h3>Твоя мелодия</h3>
+      <div id="keyMode" role="group" aria-label="Клавиатура"><button data-k="penta" class="on">Пентатоника</button><button data-k="full">Все ноты</button><span class="lab" id="keyHint">любая нота звучит красиво</span></div>
+      <div id="keys"></div>
+    </section>
+    <section class="blk" id="bRhythm" aria-label="Ритм">
+      <h3>Ритм</h3>
+      <p>тыкай лучи: внутри бочка, в середине малый, снаружи хэт</p>
+      <div id="seqWrap">
+        <svg id="seq" viewBox="-200 -200 400 400" aria-label="Секвенсор барабанов: внутри бочка, в середине малый, снаружи хэт"></svg>
+        <div id="seqNote"></div>
+        <div id="euclid" aria-label="Евклид: удары равномерно по кругу"></div>
+      </div>
+    </section>
   </div>
 </section>
 
