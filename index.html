@@ -70,8 +70,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
 #keyMode button{border:1px solid var(--line);border-radius:999px;padding:4px 12px;min-height:32px;font-size:12px;color:var(--dim)}
 #keyMode button.on{background:var(--ink);color:#000;border-color:var(--ink);font-weight:600}
 #keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
-#keys.piano{display:block;position:relative;height:96px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-.piano .row{position:relative;display:flex;gap:3px;min-width:560px;height:100%}
+#keys.piano{display:flex;gap:3px}
+.piano .row{position:relative;display:flex;gap:3px;flex:1;height:96px}
+@media(max-width:700px){#keys.piano{flex-direction:column-reverse;gap:8px}.piano .row{flex:none;height:88px}}
 .piano .w{flex:1;border:1px solid var(--line);border-radius:0 0 10px 10px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px;font-size:11px;touch-action:none;transition:box-shadow .2s,background .2s}
 .piano .w span,.piano .b span{font-size:9px;color:var(--dim)}
 .piano .b{position:absolute;top:0;height:58%;border:1px solid var(--line);background:#111;border-radius:0 0 8px 8px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:4px;font-size:10px;z-index:1;touch-action:none;transition:box-shadow .2s,background .2s}
@@ -613,14 +614,19 @@ function drawKeys () {
   if (keyMode === 'penta') {
     keysEl.innerHTML = notes.map((n, i) => `<button class="key" data-note="${n}" aria-label="Нота ${n}"><b>${n.replace(/\d/, '')}</b><span>${keyLetters[i]}</span></button>`).join('')
   } else {
-    const whites = fullKeys.filter(k => !k[0].includes('#'))
-    let h = '<div class="row">' + whites.map(([n, , l]) => `<button class="w" data-note="${n}" aria-label="Нота ${n}">${n.replace(/\d/, '')}<span>${l}</span></button>`).join('')
-    fullKeys.forEach(([n, , l], i) => {
-      if (!n.includes('#')) return
-      const left = fullKeys.slice(0, i).filter(k => !k[0].includes('#')).length
-      h += `<button class="b" data-note="${n}" aria-label="Нота ${n}" style="left:calc(${left} * 100% / ${whites.length} - 100% / ${whites.length * 3});width:calc(100% / ${whites.length * 1.5})">${n.replace(/\d/, '')}<span>${l}</span></button>`
-    })
-    keysEl.innerHTML = h + '</div>'
+    // по октаве в ряд: на компьютере рядом, на телефоне друг над другом (верхняя октава сверху)
+    let h = ''
+    for (const oct of [fullKeys.slice(0, 12), fullKeys.slice(12)]) {
+      const whites = oct.filter(k => !k[0].includes('#'))
+      h += '<div class="row">' + whites.map(([n, , l]) => `<button class="w" data-note="${n}" aria-label="Нота ${n}">${n.replace(/\d/, '')}<span>${l}</span></button>`).join('')
+      oct.forEach(([n, , l], i) => {
+        if (!n.includes('#')) return
+        const left = oct.slice(0, i).filter(k => !k[0].includes('#')).length
+        h += `<button class="b" data-note="${n}" aria-label="Нота ${n}" style="left:calc(${left} * 100% / 7 - 100% / 21);width:calc(100% / 10.5)">${n.replace(/\d/, '')}<span>${l}</span></button>`
+      })
+      h += '</div>'
+    }
+    keysEl.innerHTML = h
   }
   document.getElementById('keyHint').textContent = keyMode === 'full' ? 'две октавы: Z–M и Q–U, чёрные S D G H J и 2 3 5 6 7' : 'любая нота звучит красиво'
 }
