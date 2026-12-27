@@ -167,7 +167,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
     <li><b>Твоя мелодия</b> — клавиши, каждая нота — вспышка. «Все ноты» — пианино на две октавы.</li>
     <li><b>Вкладка «Синтезатор»</b> — устройство звука: два осциллятора и шум → фильтр → громкость, плюс LFO, Poly-Mod и Glide. Выбери, какой звук настраиваешь: мелодию, пэд, бас или звон.</li>
   </ol>
-  <p class="lab" style="margin:12px 0 0">Сэмплы барабанов: TR-808 Sample Set — Michael Fischer</p>
+  <p class="lab" style="margin:12px 0 0">Открытый хэт — TR-808 Sample Set, Michael Fischer</p>
   <div class="row"><span class="lab">пробел — старт · 1–5 — сцены · P — панель</span><button id="helpClose" class="lab" style="border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--ink)">Понятно</button></div>
 </section>
 <button id="show">Показать панель · P</button>
@@ -452,14 +452,14 @@ async function buildAudio () {
   const kickSend = new Tone.Gain(0).connect(hall)
   const drive = new Tone.Distortion(.2).connect(ch.drums)
   drive.connect(drumSend)
-  const kit = new Tone.Players({ kick: 'kick.wav', hat: 'hat.wav', hatg: 'hat.wav', ohat: 'ohat.wav' }, { baseUrl: S + 'drums/' }).connect(drive)
+  const kit = new Tone.Players({ kick: 'kick_v2.wav', hat: 'hat_v2.wav', hatg: 'hat_v2.wav', ohat: 'ohat.wav', snare: 'snare_v2.wav' }, { baseUrl: S + 'drums/' }).connect(drive)
   kit.player('kick').connect(kickSend)
   const snareBus = new Tone.Volume(-6).connect(drive)
   const snareBody = new Tone.MembraneSynth({ pitchDecay: .02, octaves: 2, envelope: { attack: .001, decay: .12, sustain: 0 } }).connect(snareBus)
   const snareSnap = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: .001, decay: .16, sustain: 0 } }).connect(new Tone.Filter(1800, 'highpass').connect(snareBus))
   snareSnap.volume.value = -4
   // удары «сердца» точки: отдельная тихая бочка, не зависит от секвенсора
-  const heart = new Tone.Player({ url: S + 'drums/kick.wav' }).connect(ch.bass)
+  const heart = new Tone.Player({ url: S + 'drums/kick_v2.wav' }).connect(ch.bass)
   heart.volume.value = -6
 
   await Tone.loaded()
@@ -499,7 +499,7 @@ function applyLight () {
   r(a.drumSend.gain, t2 * .7)
   r(a.echo.feedback, .15 + L.trail * .45)
   r(a.kit.player('kick').volume, vol(L.punch, -26, -5))
-  r(a.snareBus.volume, vol(L.punch, -24, -4))
+  r(a.snareBus.volume, vol(L.punch, -24, -4)); r(a.kit.player('snare').volume, vol(L.punch, -24, -4))
   r(a.kit.player('hat').volume, vol(L.punch, -30, -11))
   r(a.kit.player('hatg').volume, vol(L.punch, -42, -23))
   r(a.kit.player('ohat').volume, vol(L.punch, -32, -14))
@@ -610,8 +610,7 @@ function drumTick (time) {
     draw(() => { env.kick = 1; flash('drums') }, time)
   }
   if (seq.snare[step]) {
-    a.snareBody.triggerAttackRelease('G3', '16n', time)
-    a.snareSnap.triggerAttackRelease('16n', time)
+    a.kit.player('snare').start(time)
     draw(() => { env.snare = 1 }, time)
   }
   // тихие шестнадцатые между хэтами, во «Вспышке» — дробь в конце такта
