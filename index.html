@@ -306,8 +306,10 @@ async function buildAudio () {
   // Голоса отличаются только настройками одного и того же синтезатора, поэтому звучат как одна семья
   const tape = new Tone.Chebyshev(2).connect(out)
   tape.wet.value = .15
-  const space = new Tone.Reverb({ decay: 5, wet: 1 }).connect(out)
+  const space = new Tone.Reverb({ decay: 9, preDelay: .03, wet: 1 }).connect(out)
+  // эхо слышно и само по себе, и тонет в зале
   const echo = new Tone.FeedbackDelay('8n.', .35).connect(space)
+  echo.connect(out)
   const sends = {}
   for (const id of ['pad', 'bass', 'arp', 'lead']) {
     ch[id].disconnect(); ch[id].connect(tape)
@@ -342,7 +344,7 @@ async function buildAudio () {
 
   await Tone.loaded()
   await Promise.all([space.ready, hall.ready])
-  a = { ch, sends, pad, padDuck, bass, bassDuck, arp, tremolo, lead, snareBus, snareBody, snareSnap, kit, heart, drive, drumSend, kickSend }
+  a = { ch, sends, echo, pad, padDuck, bass, bassDuck, arp, tremolo, lead, snareBus, snareBody, snareSnap, kit, heart, drive, drumSend, kickSend }
   applyLight()
   voices.forEach((vc, i) => applyVoice(i))
 
@@ -370,9 +372,12 @@ function applyLight () {
     const base = roles[role].cut * Math.pow(2, (L.bright - .5) * 3.2)
     a[role].set({ filterEnvelope: { baseFrequency: base }, oscillator: { spread: role === 'bass' ? spread * .3 : spread } })
   }
-  for (const id of ['pad', 'arp', 'lead']) r(a.sends[id].gain, L.trail * .9)
-  r(a.sends.bass.gain, L.trail * .1)
-  r(a.drumSend.gain, L.trail * .3)
+  // Шлейф: 0 — сухо, как в маленькой комнате; максимум — огромный зал и длинное эхо
+  const t2 = L.trail * L.trail
+  for (const id of ['pad', 'arp', 'lead']) r(a.sends[id].gain, t2 * 1.8)
+  r(a.sends.bass.gain, t2 * .15)
+  r(a.drumSend.gain, t2 * .7)
+  r(a.echo.feedback, .15 + L.trail * .45)
   r(a.kit.player('kick').volume, vol(L.punch, -26, -5))
   r(a.snareBus.volume, vol(L.punch, -24, -4))
   r(a.kit.player('hat').volume, vol(L.punch, -30, -11))
@@ -757,7 +762,8 @@ addEventListener('keydown', e => {
 const lightsEl = document.getElementById('lights')
 lights.forEach(lt => lightsEl.appendChild(LightControl(lt)))
 const voicesEl = document.getElementById('voices')
-voices.forEach((vc, i) => voicesEl.appendChild(VoiceToggle(vc, i)))
+// мелодию играешь ты клавишами, поэтому её нет в «Кто играет»
+voices.forEach((vc, i) => { if (vc.id !== 'lead') voicesEl.appendChild(VoiceToggle(vc, i)) })
 drawSeq(); updateEuclid(); drawCurve(); placeHead(0)
 
 // ---------- ВИЗУАЛ: облако точек, как в TouchDesigner ----------
