@@ -1008,7 +1008,7 @@ function playNote (note) {
   if (k) { k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 220) }
   if (!state.started || voiceMode('lead') === 'off') return
   a.lead.triggerAttackRelease(shift(note), '4n', Tone.now(), .8)
-  env.lead = 1; env.note = 1; env.flash = Math.max(env.flash, .2)
+  env.lead = 1; env.note = 1; env.flash = Math.max(env.flash, .3)
   flash('lead')
 }
 keysEl.addEventListener('pointerdown', e => { const b = e.target.closest('[data-note]'); if (b) { e.preventDefault(); playNote(b.dataset.note) } })
@@ -1330,11 +1330,11 @@ function frame (now) {
     })
     if (any && (breathTick += dt) > .06) { breathTick = 0; applyLight() }
   }
-  const decay = { flash: 6, kick: 5, snare: 4, bass: 3, arp: 5, lead: 3, high: 8, heart: 2.2, note: 3 }
+  const decay = { flash: 6, kick: 5, snare: 4, bass: 3, arp: 5, lead: 3, high: 8, heart: 2.2, note: 2.4 }
   for (const k in env) env[k] *= Math.exp(-dt * (decay[k] || 5))
 
   // форма: часть трека + ручки света
-  vis.grow = ease(vis.grow, part.grow * (1 + .12 * env.note), 2, dt)
+  vis.grow = ease(vis.grow, part.grow * (1 + .35 * env.note), 6, dt) // нота с клавиш раздувает облако
   vis.wave = ease(vis.wave, part.wave, .8, dt)
   vis.peak = ease(vis.peak, part.peak || 0, .7, dt)
 
@@ -1359,7 +1359,7 @@ function frame (now) {
     dotT = dotLife * (.2 + .7 * vis.mid + 1.1 * env.heart)
   }
   vis.spread = ease(vis.spread, spreadT, 6, dt)
-  vis.dot = dotT * (1 - smooth(vis.spread / .3))
+  vis.dot = (dotT + 1.3 * env.note) * (1 - smooth(vis.spread / .3)) // без музыки нота зажигает точку
 
   // как в видео: яркость идёт за средними частотами (пэд, звон, мелодия) почти без задержки
   const live = state.started && state.playing
@@ -1417,7 +1417,7 @@ function frame (now) {
   // Шлейф: насколько долго гаснет прошлый кадр
   gl.uniform1f(fb.u.uDecay, Math.min(.92, .35 + .5 * L.trail + .08 * vis.peak))
   // лучи растут как квадрат громкости, Удар толкает их на бочке; ноты с клавиш дают свой луч
-  const rays = Math.min(1, vis.spread / .3) * (((.05 + 1.1 * vis.mid * vis.mid) * (1 + .6 * vis.peak) + .7 * env.snare * L.punch + vis.peak * (.5 + 1.6 * vis.high + .8 * env.snare)) + .45 * kickHit) + 1.4 * env.note
+  const rays = Math.min(1, vis.spread / .3) * (((.05 + 1.1 * vis.mid * vis.mid) * (1 + .6 * vis.peak) + .7 * env.snare * L.punch + vis.peak * (.5 + 1.6 * vis.high + .8 * env.snare)) + .45 * kickHit) + 2.6 * env.note
   gl.uniform1f(fb.u.uRays, rays)
   gl.uniform1f(fb.u.uLen, Math.min(.98, .72 + .2 * vis.peak + .12 * env.snare + .1 * vis.peak * vis.high + .04))
   gl.drawArrays(gl.TRIANGLES, 0, 3)
@@ -1430,7 +1430,7 @@ function frame (now) {
   gl.uniform2f(post.u.uRes, W, H)
   // Яркость 0 — темнота
   const bri = Math.min(1, L.bright / .3) * (.6 + .9 * L.bright)
-  gl.uniform1f(post.u.uBright, (.04 + vis.mid * 2) * (1 + .25 * vis.peak + .35 * vis.peak * vis.high) * bri)
+  gl.uniform1f(post.u.uBright, (.04 + vis.mid * 2 + .9 * env.note) * (1 + .25 * vis.peak + .35 * vis.peak * vis.high) * bri) // нота — вспышка света
   gl.uniform1f(post.u.uFlash, env.flash * .2 * bri)
   gl.uniform1f(post.u.uDot, vis.dot * Math.min(1, .25 + bri))
   gl.drawArrays(gl.TRIANGLES, 0, 3)
