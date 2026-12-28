@@ -1,0 +1,26 @@
+.WaveButtons {
+  display: flex;
+  gap: 4px;
+}
+
+.WaveButtons button {
+  width: 34px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+}
+
+.WaveButtons button.active {
+  border-color: var(--ink);
+  box-shadow: var(--glow);
+}
+
+.WaveButtons svg {
+  width: 20px;
+  height: 12px;
+  stroke: var(--ink);
+  fill: none;
+  stroke-width: 1.6;
+}

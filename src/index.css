@@ -1,0 +1,21 @@
+@import 'stylesheets/vars.css';
+@import 'stylesheets/basics.css';
+@import 'stylesheets/index.css';
+
+@import 'components/StartScreen/StartScreen.css';
+@import 'components/HelpCard/HelpCard.css';
+@import 'components/PlayButton/PlayButton.css';
+@import 'components/SceneTimeline/SceneTimeline.css';
+@import 'components/Knob/Knob.css';
+@import 'components/LightControl/LightControl.css';
+@import 'components/Fader/Fader.css';
+@import 'components/VoiceStrip/VoiceStrip.css';
+@import 'components/RecordControls/RecordControls.css';
+@import 'components/KeyboardSwitch/KeyboardSwitch.css';
+@import 'components/NoteKeys/NoteKeys.css';
+@import 'components/TempoSlider/TempoSlider.css';
+@import 'components/RaySequencer/RaySequencer.css';
+@import 'components/EuclidControls/EuclidControls.css';
+@import 'components/WaveButtons/WaveButtons.css';
+@import 'components/SynthKnob/SynthKnob.css';
+@import 'components/SynthPanel/SynthPanel.css';

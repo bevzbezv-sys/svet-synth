@@ -1,0 +1,427 @@
+/* Визуал: всё место над панелью; когда панель скрыта — весь экран */
+.visual {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: calc(100% - var(--panel-height));
+  display: block;
+  touch-action: none;
+}
+
+.filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+/* ПАНЕЛЬ */
+
+.panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  max-height: 78%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3638 transparent;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.78));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+  padding: 12px clamp(12px, 2.5vw, 28px) max(12px, env(safe-area-inset-bottom));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.panel.hidden {
+  transform: translateY(100%);
+}
+
+.showPanel {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 2;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 16px;
+  min-height: 44px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.showPanel.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ВЕРХ: старт, название, сцены, Демо */
+
+.top {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+  gap: 10px 18px;
+  align-items: center;
+}
+
+.top .title {
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.top .title small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--dim);
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+.pill {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 38px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.pill.active {
+  background: var(--ink);
+  color: #000;
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.round {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font-weight: 800;
+  color: var(--dim);
+}
+
+/* ВКЛАДКИ */
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.tabs button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 16px;
+  min-height: 36px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.tabs button.active {
+  background: var(--ink);
+  color: #000;
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+/* БЛОКИ */
+
+.body {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr) 220px;
+  grid-template-areas:
+    'voices lights rhythm'
+    'voices melody rhythm';
+  grid-template-rows: auto 1fr;
+  gap: 14px 26px;
+  margin-top: 12px;
+  align-items: start;
+}
+
+.body.synthTab {
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    'synth'
+    'melody';
+}
+
+.block {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.block h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.block > p,
+.rhythm p {
+  margin: -4px 0 2px;
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.3;
+}
+
+.block.voices {
+  grid-area: voices;
+}
+
+.block.lights {
+  grid-area: lights;
+}
+
+.block.melody {
+  grid-area: melody;
+}
+
+.block.rhythm {
+  grid-area: rhythm;
+}
+
+.block.synth {
+  grid-area: synth;
+}
+
+.voices .strips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.voices .shuffle {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  min-height: 40px;
+  font-weight: 600;
+  transition:
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+
+.voices .shuffle:active {
+  border-color: var(--ink);
+  box-shadow: var(--glow);
+}
+
+.lights .knobs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rhythm .note {
+  font-size: 11px;
+  color: var(--dim);
+  text-align: center;
+  min-height: 1.3em;
+}
+
+/* ПЛАНШЕТ */
+
+@media (max-width: 1000px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) 200px;
+    grid-template-areas:
+      'voices voices'
+      'lights rhythm'
+      'melody rhythm';
+  }
+
+  .voices .strips {
+    max-width: 460px;
+  }
+}
+
+/* ТЕЛЕФОН */
+
+@media (max-width: 700px) {
+  .panel {
+    max-height: 60%;
+  }
+
+  .top {
+    grid-template-columns: auto 1fr auto auto auto;
+  }
+
+  .top .title small {
+    white-space: normal;
+  }
+
+  .body {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'voices' 'lights' 'melody' 'rhythm';
+  }
+
+  .body.synthTab {
+    grid-template-areas: 'synth' 'melody';
+  }
+
+  .lights .knobs {
+    gap: 10px 4px;
+  }
+
+  .rhythm .sequencer {
+    max-width: 240px;
+    margin: 0 auto;
+    width: 100%;
+  }
+}
+
+/* ШИРОКИЙ ЭКРАН: колонки тянутся до низа самой высокой, без пустоты внизу */
+
+@media (min-width: 1001px) {
+  .block.voices,
+  .block.melody {
+    align-self: stretch;
+  }
+
+  .block.voices {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .voices .shuffle {
+    margin-top: auto;
+  }
+
+  .voices .strips {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .VoiceStrip {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+
+  .VoiceStrip .faderWrap {
+    height: 100%;
+    min-height: 112px;
+    max-height: 300px;
+  }
+
+  .VoiceStrip .Fader {
+    height: 100%;
+  }
+
+  .block.melody {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .NoteKeys {
+    min-height: 52px;
+    height: 100%;
+    align-items: stretch;
+  }
+
+  .NoteKeys .drop {
+    max-height: 170px;
+    align-content: center;
+  }
+
+  .NoteKeys .octave {
+    height: auto;
+    min-height: 80px;
+    max-height: 190px;
+  }
+}
+
+/* НОУТБУК: экран невысокий — панель компактнее, чтобы влезала без уменьшения масштаба */
+
+@media (min-width: 1001px) and (max-height: 820px) {
+  .panel {
+    padding-top: 8px;
+    max-height: 81%;
+  }
+
+  .tabs {
+    margin-top: 14px;
+  }
+
+  .tabs button {
+    min-height: 30px;
+    padding: 3px 14px;
+  }
+
+  .block > p,
+  .rhythm p,
+  .TempoSlider .hint {
+    display: none;
+  }
+
+  .EuclidControls {
+    gap: 0;
+  }
+
+  .EuclidControls button {
+    height: 26px;
+  }
+
+  .EuclidControls .row {
+    grid-template-columns: minmax(0, 1fr) 26px 2em 26px;
+  }
+
+  .body {
+    margin-top: 6px;
+    gap: 8px 24px;
+  }
+
+  .block {
+    gap: 5px;
+    padding-top: 7px;
+  }
+
+  .VoiceStrip .faderWrap {
+    min-height: 96px;
+  }
+
+  .VoiceStrip {
+    gap: 4px;
+  }
+
+  .rhythm .sequencer {
+    max-width: 150px;
+    margin: 0 auto;
+  }
+
+  .NoteKeys .octave {
+    height: 80px;
+  }
+
+  .NoteKeys .drop {
+    min-height: 44px;
+    padding: 6px 2px 4px;
+  }
+
+  .voices .shuffle {
+    min-height: 34px;
+    padding: 5px 12px;
+  }
+}

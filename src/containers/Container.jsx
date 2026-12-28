@@ -1,0 +1,401 @@
+import classnames from 'classnames'
+import React, { PureComponent } from 'react'
+
+import { getStore, subscribe, updateStore } from '../javascript/store.js'
+import { getPatchStore } from '../javascript/store.js'
+import { lights, pentatonic, piano } from '../javascript/tunes.js'
+import { parts } from '../javascript/arrangement.js'
+import { startVisual, resizeVisual } from '../javascript/visual.js'
+
+import StartScreen from '../components/StartScreen/StartScreen.jsx'
+import HelpCard from '../components/HelpCard/HelpCard.jsx'
+import PlayButton from '../components/PlayButton/PlayButton.jsx'
+import SceneTimeline from '../components/SceneTimeline/SceneTimeline.jsx'
+import VoiceStrip from '../components/VoiceStrip/VoiceStrip.jsx'
+import LightControl from '../components/LightControl/LightControl.jsx'
+import RecordControls from '../components/RecordControls/RecordControls.jsx'
+import KeyboardSwitch from '../components/KeyboardSwitch/KeyboardSwitch.jsx'
+import NoteKeys from '../components/NoteKeys/NoteKeys.jsx'
+import TempoSlider from '../components/TempoSlider/TempoSlider.jsx'
+import RaySequencer from '../components/RaySequencer/RaySequencer.jsx'
+import EuclidControls from '../components/EuclidControls/EuclidControls.jsx'
+import SynthPanel from '../components/SynthPanel/SynthPanel.jsx'
+
+const tabHints = {
+  play: 'голоса, ручки света, ритм',
+  synth: 'два осциллятора и шум → фильтр → громкость'
+}
+
+export default class Container extends PureComponent {
+  constructor(props) {
+    super(props)
+    this.canvas = React.createRef()
+    this.panel = React.createRef()
+    this.state = { store: getStore(), scene: 0 }
+  }
+
+  componentDidMount() {
+    this.unsubscribe = subscribe((store) => this.setState({ store }))
+    startVisual(this.canvas.current)
+
+    // Визуал занимает место над панелью; когда панель скрыта — весь экран
+    this.panelObserver = new ResizeObserver(this.fitCanvas)
+    this.panelObserver.observe(this.panel.current)
+    window.addEventListener('resize', this.fitCanvas)
+    window.addEventListener('keydown', this.handleKeyDown)
+    this.fitCanvas()
+  }
+
+  componentDidUpdate(previousProps, previousState) {
+    if (previousState.store.panelOpen !== this.state.store.panelOpen) {
+      this.fitCanvas()
+    }
+  }
+
+  componentWillUnmount() {
+    this.unsubscribe()
+    this.panelObserver.disconnect()
+    window.removeEventListener('resize', this.fitCanvas)
+    window.removeEventListener('keydown', this.handleKeyDown)
+  }
+
+  fitCanvas = () => {
+    const { panelOpen } = getStore()
+    const height = panelOpen ? this.panel.current.offsetHeight + 'px' : '0px'
+    document.documentElement.style.setProperty('--panel-height', height)
+    resizeVisual()
+  }
+
+  // Клавиши компьютера: ноты — по физическому месту, поэтому
+  // работает в любой раскладке
+  handleKeyDown = (e) => {
+    if (e.repeat || e.metaKey || e.ctrlKey) return
+    if (e.target.closest && e.target.closest('.Knob, .Fader')) return
+
+    const { keyMode } = getStore()
+    const { actions } = this.props
+    const code = e.code
+    const keys = keyMode === 'penta' ? pentatonic : piano
+    const key = keys.find((k) => k.code === code)
+
+    if (key) return actions.playNote(key.note)
+    if (code === 'Minus') return actions.shiftOctave(-1)
+    if (code === 'Equal') return actions.shiftOctave(1)
+
+    const digit = code.startsWith('Digit') ? +code.slice(5) : 0
+    if (digit >= 1 && digit <= parts.length) actions.jumpToScene(digit - 1)
+    if (code === 'KeyR') actions.shuffleArp()
+    if (code === 'KeyP') this.togglePanel()
+    if (code === 'Space') {
+      e.preventDefault()
+      actions.togglePlay()
+    }
+    if (code === 'Escape') updateStore({ helpOpen: false })
+  }
+
+  togglePanel = () => {
+    updateStore({ panelOpen: !getStore().panelOpen })
+  }
+
+  statusText() {
+    const { started, playing, mode } = this.state.store
+    if (mode === 'demo') {
+      return (playing ? 'Демо · ' : 'Пауза · ') + parts[this.state.scene].name
+    }
+    if (!started || !playing) return 'Нажми ▶'
+    return 'Свободно · включай голоса'
+  }
+
+  drumsNote() {
+    const { voices, mode } = this.state.store
+    const drums = voices.find((voice) => voice.id === 'drums')
+    if (!drums.on) return 'барабаны выключены — включи на пульте'
+    if (mode === 'demo' && !parts[this.state.scene].voices.includes('drums')) {
+      return 'в этой сцене барабанов нет'
+    }
+    return ''
+  }
+
+  renderTop() {
+    const { store } = this.state
+    const { actions } = this.props
+
+    return (
+      <div className={classnames('top', { demo: store.mode === 'demo' })}>
+        <PlayButton
+          playing={store.playing}
+          waiting={store.started && !store.playing}
+          handleClick={actions.togglePlay}
+        />
+        <div className="title">
+          Свет<small>{this.statusText()}</small>
+        </div>
+        <SceneTimeline
+          visible={store.mode === 'demo'}
+          getPosition={actions.getPosition}
+          handleSeek={actions.seek}
+          handleSceneChange={(scene) => this.setState({ scene })}
+        />
+        <button
+          className={classnames('pill', 'demo', {
+            active: store.mode === 'demo'
+          })}
+          aria-pressed={store.mode === 'demo'}
+          title="Готовая композиция играет сама"
+          onClick={() => actions.setDemo(store.mode !== 'demo')}
+        >
+          Демо
+        </button>
+        <button
+          className="round"
+          aria-label="Как играть"
+          onClick={() => updateStore({ helpOpen: !store.helpOpen })}
+        >
+          ?
+        </button>
+        <button
+          className="pill"
+          aria-label="Скрыть панель"
+          onClick={this.togglePanel}
+        >
+          Скрыть · P
+        </button>
+      </div>
+    )
+  }
+
+  renderTabs() {
+    const { tab } = this.state.store
+
+    return (
+      <div className="tabs" role="tablist">
+        {[
+          ['play', 'Игра'],
+          ['synth', 'Синтезатор']
+        ].map(([id, name]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            className={classnames({ active: tab === id })}
+            onClick={() => updateStore({ tab: id })}
+          >
+            {name}
+          </button>
+        ))}
+        <span className="hint">{tabHints[tab]}</span>
+      </div>
+    )
+  }
+
+  renderVoices() {
+    const { store } = this.state
+    const { actions } = this.props
+
+    return (
+      <section className="block voices" aria-label="Кто играет">
+        <h3>Кто играет</h3>
+        <p>вкл/выкл и громкость; каждый голос виден в свете</p>
+        <div className="strips">
+          {store.voices.map((voice) => (
+            <VoiceStrip
+              key={voice.id}
+              voice={voice}
+              handleToggle={actions.toggleVoice}
+              handleVolume={actions.setVoiceVolume}
+            />
+          ))}
+        </div>
+        <button className="shuffle" onClick={actions.shuffleArp}>
+          Перемешать звон · R
+        </button>
+        <span className="hint">вариация {store.variation}</span>
+      </section>
+    )
+  }
+
+  renderLights() {
+    const { store } = this.state
+    const { actions } = this.props
+    const balance = actions.getAutoBalance()
+
+    return (
+      <section className="block lights" aria-label="Как звучит">
+        <h3>Как звучит</h3>
+        <p>ручки меняют звук всей группы — и свет вместе с ним</p>
+        <div className="knobs">
+          {lights.map((light) => (
+            <LightControl
+              key={light.id}
+              light={light}
+              value={store.lights[light.id]}
+              breathing={store.breathing[light.id]}
+              handleChange={actions.setLight}
+              handleToggleBreathing={actions.toggleBreathing}
+            />
+          ))}
+        </div>
+        <div className="hint">
+          {balance > 0.5 ? `автобаланс −${balance.toFixed(1)} дБ` : ''}
+        </div>
+      </section>
+    )
+  }
+
+  renderMelody() {
+    const { store } = this.state
+    const { actions } = this.props
+
+    return (
+      <section className="block melody" aria-label="Твоя мелодия">
+        <RecordControls
+          title="Твоя мелодия"
+          recording={store.recording}
+          count={store.recordedCount}
+          handleToggle={actions.toggleRecording}
+          handleClear={actions.clearRecording}
+        />
+        <KeyboardSwitch
+          keyMode={store.keyMode}
+          octave={store.octave}
+          handleKeyMode={actions.setKeyMode}
+          handleOctave={actions.shiftOctave}
+        />
+        <NoteKeys keyMode={store.keyMode} handleNote={actions.playNote} />
+      </section>
+    )
+  }
+
+  renderRhythm() {
+    const { store } = this.state
+    const { actions } = this.props
+    const note = this.drumsNote()
+
+    return (
+      <section className="block rhythm" aria-label="Ритм">
+        <h3>Ритм</h3>
+        <TempoSlider
+          bpm={store.bpm}
+          handleChange={actions.setTempo}
+          handleReset={actions.resetTempo}
+        />
+        <p>тыкай лучи: внутри бочка, в середине малый, снаружи хэт</p>
+        <div className="sequencer">
+          <RaySequencer
+            pattern={store.pattern}
+            step={store.started ? store.step : -1}
+            muted={Boolean(note)}
+            handleToggle={actions.toggleDrumStep}
+          />
+          <div className="note">{note}</div>
+          <EuclidControls
+            pattern={store.pattern}
+            handleChange={actions.changeDrumCount}
+          />
+        </div>
+      </section>
+    )
+  }
+
+  renderSynth() {
+    const { store } = this.state
+    const { actions } = this.props
+
+    return (
+      <section className="block synth" aria-label="Синтезатор">
+        <SynthPanel
+          editing={store.editing}
+          patch={{
+            ...getPatchStore()[store.editing],
+            version: store.patchVersion
+          }}
+          handleEditing={actions.setEditing}
+          handleParam={actions.setPatchParam}
+          handleReset={actions.resetPatch}
+        />
+      </section>
+    )
+  }
+
+  render() {
+    const { store } = this.state
+    const { actions } = this.props
+
+    return (
+      <>
+        <canvas
+          className="visual"
+          ref={this.canvas}
+          aria-label="Визуал «Свет»"
+        />
+        <GlowFilters />
+
+        <StartScreen
+          started={store.started}
+          loading={store.loading}
+          loadError={store.loadError}
+          handleEnter={actions.enter}
+        />
+        <HelpCard
+          open={store.helpOpen}
+          handleClose={() => updateStore({ helpOpen: false })}
+        />
+        <button
+          className={classnames('showPanel', { visible: !store.panelOpen })}
+          onClick={this.togglePanel}
+        >
+          Показать панель · P
+        </button>
+
+        <section
+          ref={this.panel}
+          className={classnames('panel', { hidden: !store.panelOpen })}
+          aria-label="Панель управления"
+        >
+          {this.renderTop()}
+          {this.renderTabs()}
+          <div
+            className={classnames('body', { synthTab: store.tab === 'synth' })}
+          >
+            {store.tab === 'synth' ? this.renderSynth() : null}
+            {store.tab === 'play' ? this.renderVoices() : null}
+            {store.tab === 'play' ? this.renderLights() : null}
+            {this.renderMelody()}
+            {store.tab === 'play' ? this.renderRhythm() : null}
+          </div>
+        </section>
+      </>
+    )
+  }
+}
+
+// Свечение для ручек, линии сцен и лучей: одно на весь интерфейс
+function GlowFilters() {
+  return (
+    <svg className="filters" aria-hidden="true">
+      <defs>
+        <filter id="glowSoft" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter
+          id="glowRays"
+          filterUnits="userSpaceOnUse"
+          x="-200"
+          y="-200"
+          width="400"
+          height="400"
+        >
+          <feGaussianBlur stdDeviation="2.5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+    </svg>
+  )
+}

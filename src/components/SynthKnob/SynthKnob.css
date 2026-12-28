@@ -1,0 +1,24 @@
+.SynthKnob {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 52px;
+  text-align: center;
+}
+
+.SynthKnob .Knob {
+  width: 38px;
+  height: 38px;
+}
+
+.SynthKnob b {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.SynthKnob span {
+  font-size: 10px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

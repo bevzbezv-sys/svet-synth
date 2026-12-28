@@ -1,0 +1,41 @@
+.PlayButton {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  transition:
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+
+.PlayButton.active {
+  border-color: var(--ink);
+  box-shadow: var(--glow);
+}
+
+.PlayButton.waiting {
+  animation: playPulse 1.6s ease-in-out infinite;
+}
+
+.PlayButton svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--ink);
+}
+
+@keyframes playPulse {
+  50% {
+    box-shadow:
+      0 0 0 8px rgba(255, 255, 255, 0.12),
+      var(--glow);
+  }
+}
+
+@media (min-width: 1001px) and (max-height: 820px) {
+  .PlayButton {
+    width: 40px;
+    height: 40px;
+  }
+}

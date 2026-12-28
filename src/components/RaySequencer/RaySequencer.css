@@ -1,0 +1,38 @@
+.RaySequencer {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+  touch-action: manipulation;
+}
+
+.RaySequencer .ray {
+  stroke: #3a3638;
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke 0.15s;
+}
+
+.RaySequencer .ray.on {
+  stroke: var(--ink);
+  filter: url(#glowRays);
+}
+
+.RaySequencer .ray.now {
+  stroke: #77727a;
+}
+
+.RaySequencer .ray.on.now {
+  stroke: #fff;
+  stroke-width: 6;
+}
+
+.RaySequencer .hitbox {
+  stroke: transparent;
+  stroke-width: 18;
+  cursor: pointer;
+}
+
+.RaySequencer.muted .ray.on {
+  stroke: #6a666a;
+  filter: none;
+}

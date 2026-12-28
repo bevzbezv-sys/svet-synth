@@ -1,0 +1,110 @@
+.NoteKeys {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.NoteKeys .drop {
+  border: 1px solid var(--line);
+  border-radius: 999px 999px 14px 14px;
+  padding: 8px 2px 6px;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-height: 52px;
+  touch-action: none;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.NoteKeys .drop b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.NoteKeys .drop span {
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.NoteKeys .drop.lit {
+  border-color: var(--ink);
+  box-shadow: var(--glow);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.NoteKeys.piano {
+  display: flex;
+  gap: 3px;
+}
+
+.NoteKeys .octave {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  flex: 1;
+  height: 96px;
+}
+
+.NoteKeys .white {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 0 0 10px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 6px;
+  font-size: 11px;
+  touch-action: none;
+  transition:
+    box-shadow 0.2s,
+    background 0.2s;
+}
+
+.NoteKeys .black {
+  position: absolute;
+  top: 0;
+  height: 58%;
+  border: 1px solid var(--line);
+  background: #111;
+  border-radius: 0 0 8px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 4px;
+  font-size: 10px;
+  z-index: 1;
+  touch-action: none;
+  transition:
+    box-shadow 0.2s,
+    background 0.2s;
+}
+
+.NoteKeys .white span,
+.NoteKeys .black span {
+  font-size: 9px;
+  color: var(--dim);
+}
+
+.NoteKeys .white.lit,
+.NoteKeys .black.lit {
+  border-color: var(--ink);
+  box-shadow: var(--glow);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+@media (max-width: 700px) {
+  .NoteKeys.piano {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .NoteKeys .octave {
+    flex: none;
+    height: 88px;
+  }
+}
