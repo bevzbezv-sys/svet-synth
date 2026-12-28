@@ -40,6 +40,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
 
 <style>
 #panel{position:fixed;left:0;right:0;bottom:0;z-index:3;background:linear-gradient(to top,rgba(0,0,0,.92),rgba(0,0,0,.78));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px clamp(12px,2.5vw,28px) max(12px,env(safe-area-inset-bottom));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#panel{max-height:78%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a3638 transparent}
 #panel.hide{transform:translateY(100%)}
 #show{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:2;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s}
 #show.on{opacity:1;pointer-events:auto}
