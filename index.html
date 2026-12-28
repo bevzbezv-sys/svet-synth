@@ -96,6 +96,14 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
 .breath{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);color:var(--dim);font-size:15px;line-height:1}
 .breath.on{color:#000;background:var(--ink);border-color:var(--ink);box-shadow:var(--glow)}
 #bal{min-height:0}
+#rec{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#rec h3{margin-right:6px}
+#rec button{border:1px solid var(--line);border-radius:999px;padding:4px 12px;min-height:32px;font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
+#rec button:disabled{opacity:.3}
+#recBtn i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+#recBtn.on{border-color:var(--ink);color:var(--ink);box-shadow:var(--glow)}
+#recBtn.on i{background:#fff;animation:recPulse 1s infinite}
+@keyframes recPulse{50%{opacity:.2}}
 #keyMode{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #keyMode button{border:1px solid var(--line);border-radius:999px;padding:4px 12px;min-height:32px;font-size:12px;color:var(--dim)}
 #oct{display:flex;align-items:center;gap:4px;margin-left:4px}
@@ -265,7 +273,7 @@ input.sl::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;bac
       <div id="bal" class="lab"></div>
     </section>
     <section class="blk" id="bMel" aria-label="Твоя мелодия">
-      <h3>Твоя мелодия</h3>
+      <div id="rec" role="group" aria-label="Запись мелодии"><h3>Твоя мелодия</h3><button id="recBtn" aria-pressed="false"><i></i>Запись</button><button id="recClear" disabled>Стереть</button><span class="lab" id="recLab">запиши мелодию — она будет повторяться по кругу</span></div>
       <div id="keyMode" role="group" aria-label="Клавиатура"><button data-k="penta" class="on">Пентатоника</button><button data-k="full">Все ноты</button><span id="oct" role="group" aria-label="Октава"><button id="octDn" aria-label="Октава ниже">−</button><b id="octLab">октава 4–5</b><button id="octUp" aria-label="Октава выше">+</button></span><span class="lab" id="keyHint">любая нота звучит красиво</span></div>
       <div id="keys"></div>
     </section>
@@ -1025,11 +1033,57 @@ function drawOct () {
   document.getElementById('octUp').disabled = octave >= OCT_MAX
 }
 function setOct (d) { octave = Math.min(OCT_MAX, Math.max(OCT_MIN, octave + d)); drawOct() }
+// ЗАПИСЬ: ноты с клавиш запоминаются по месту в круге из 4 тактов и повторяются вместе с аккордами
+const REC_BARS = 4
+const rec = { on: false, notes: [], part: null }
+function recTicks () { const tr = Tone.getTransport(); return tr.PPQ * 4 * REC_BARS }
+function recBuild () {
+  if (rec.part) { rec.part.dispose(); rec.part = null }
+  document.getElementById('recClear').disabled = !rec.notes.length
+  if (!rec.notes.length) return
+  rec.part = new Tone.Part((time, n) => {
+    if (!isOn('lead')) return
+    a.lead.triggerAttackRelease(n.play, '4n', time, .7)
+    draw(() => { env.lead = 1; env.note = 1; env.flash = Math.max(env.flash, .3); lightKey(n.key) }, time)
+  }, rec.notes.map(n => [n.t + 'i', n]))
+  rec.part.loop = true
+  rec.part.loopEnd = REC_BARS + 'm'
+  rec.part.start(0)
+}
+function recLabel () {
+  const n = rec.notes.length
+  document.getElementById('recLab').textContent = rec.on
+    ? 'пишу · играй на клавишах' + (n ? ' · нот: ' + n : '')
+    : n ? 'нот в записи: ' + n + ' · повторяются по кругу · можно дописать' : 'запиши мелодию — она будет повторяться по кругу'
+}
+async function setRec (on) {
+  if (on && !state.playing) await start()
+  rec.on = on
+  const b = document.getElementById('recBtn')
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on)
+  if (!on) recBuild()
+  recLabel()
+}
+function recNote (note) {
+  const tr = Tone.getTransport()
+  // выравниваю по шестнадцатым, чтобы запись попадала в ритм
+  const step = tr.PPQ / 4
+  const t = Math.round((tr.ticks % recTicks()) / step) * step % recTicks()
+  rec.notes.push({ t, key: note, play: shift(note) })
+  recLabel()
+}
+document.getElementById('recBtn').onclick = () => setRec(!rec.on)
+document.getElementById('recClear').onclick = () => { rec.notes = []; recBuild(); recLabel() }
+function lightKey (note) {
+  const k = keysEl.querySelector(`[data-note="${note}"]`)
+  if (k) { k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 220) }
+}
 function playNote (note) {
   const k = keysEl.querySelector(`[data-note="${note}"]`)
   if (k) { k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 220) }
   if (!state.started || !isOn('lead')) return
   a.lead.triggerAttackRelease(shift(note), '4n', Tone.now(), .8)
+  if (rec.on && state.playing) recNote(note)
   env.lead = 1; env.note = 1; env.flash = Math.max(env.flash, .3)
   flash('lead')
 }
