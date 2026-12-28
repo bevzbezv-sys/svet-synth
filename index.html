@@ -51,7 +51,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
 #name{font-weight:800;font-size:22px;line-height:1}
 #name small{display:block;font-weight:400;font-size:12px;color:var(--dim);margin-top:4px;white-space:nowrap}
 #curve{width:100%;height:64px;display:block;overflow:visible}
-#mode{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+#demo{border:1px solid var(--line);border-radius:999px;padding:6px 16px;min-height:38px;font-size:13px;color:var(--dim)}
+#demo.on{background:var(--ink);color:#000;border-color:var(--ink);font-weight:600}
+#top:not(.demo) #tl{visibility:hidden}
+#curve{touch-action:none}
 #mode button{padding:6px 12px;border-radius:999px;font-size:13px;min-height:32px;color:var(--dim)}
 #mode button.on{background:var(--ink);color:#000;font-weight:600}
 #hide{border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:38px;font-size:13px;color:var(--dim)}
@@ -71,9 +74,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:1px solid var(--ink);outli
 #presets button.on{border-color:var(--ink);color:var(--ink);box-shadow:var(--glow)}
 #presets .reset{margin-left:auto}
 #synthGrid{display:flex;flex-wrap:wrap;gap:10px}
-.sec{border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px;display:grid;gap:6px;align-content:start}
+.sec{flex:1 1 auto;border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px;display:grid;gap:6px;align-content:start}
 .sec h4{margin:0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
-.sec .ks{display:flex;gap:6px}
+.sec .ks{display:flex;gap:6px;justify-content:space-around}
 .pk{display:grid;justify-items:center;gap:1px;width:52px;text-align:center}
 .pk .knob{width:38px;height:38px}
 .pk b{font-size:11px;font-weight:600}
@@ -158,13 +161,14 @@ input.sl::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;bac
 .dot i.hit{transform:scale(1.7)}
 #rand{border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;transition:box-shadow .3s,border-color .3s}
 #rand:active{border-color:var(--ink);box-shadow:var(--glow)}
-@media(max-width:1000px){#body{grid-template-columns:minmax(0,1fr) 200px;grid-template-areas:"how rhythm" "mel rhythm" "who who"}#voices{max-width:460px}}
+@media(max-width:1000px){#body{grid-template-columns:minmax(0,1fr) 200px;grid-template-areas:"who who" "how rhythm" "mel rhythm"}#voices{max-width:460px}}
 @media(max-width:700px){
   #panel{max-height:60%;overflow-y:auto;overscroll-behavior:contain}
   #top{grid-template-columns:auto 1fr auto auto auto}
   #tl{grid-column:1/-1;order:5}
+  #top:not(.demo) #tl{display:none}
   #name small{white-space:normal}
-  #body{grid-template-columns:1fr;grid-template-areas:"how" "mel" "rhythm" "who"}
+  #body{grid-template-columns:1fr;grid-template-areas:"who" "how" "mel" "rhythm"}
   #body.synth{grid-template-areas:"synth" "mel"}
   #synthGrid{gap:8px}
   .sec{flex:1 1 auto}
@@ -220,15 +224,16 @@ input.sl::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;bac
 <section id="help" aria-label="Как играть">
   <h2>Как играть</h2>
   <ol>
-    <li><b>▶</b> — трек живёт сам: точка, рост, свет, вспышка, угасание. Линия сверху — сцены, на них можно нажать.</li>
-    <li><b>Кто играет</b> — музыканты группы: «авто» — вступают по сценам, «вкл» — всегда, «выкл» — молчат.</li>
+    <li><b>▶</b> — запускает круг из четырёх аккордов. Звучат только те голоса, которые ты включила.</li>
+    <li><b>Кто играет</b> — пульт: «вкл/выкл» и фейдер громкости. Каждый голос виден в свете: пэд — облако, бас — пульсация, звон — искры, барабаны — лучи.</li>
     <li><b>Как звучит</b> — ручки звукорежиссёра: Свет (глухо ↔ ярко), Призма (узко ↔ широко), Удар (барабаны), Шлейф (зал). Меняют и картинку. ~ под ручкой — она дышит сама.</li>
     <li><b>Ритм</b> — что играет барабанщик. Тыкай лучи прямо во время музыки или раскидай удары кнопками ±.</li>
     <li><b>Твоя мелодия</b> — клавиши, каждая нота — вспышка. «Все ноты» — пианино на две октавы.</li>
+    <li><b>Демо</b> — готовая композиция играет сама: точка → рост → свет → вспышка → угасание. Шарик на линии сцен можно тянуть.</li>
     <li><b>Вкладка «Синтезатор»</b> — устройство звука: два осциллятора и шум → фильтр → громкость, плюс LFO, Poly-Mod и Glide. Выбери, какой звук настраиваешь: мелодию, пэд, бас или звон.</li>
   </ol>
   <p class="lab" style="margin:12px 0 0">Открытый хэт — TR-808 Sample Set, Michael Fischer</p>
-  <div class="row"><span class="lab">пробел — старт · 1–5 — сцены · P — панель</span><button id="helpClose" class="lab" style="border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--ink)">Понятно</button></div>
+  <div class="row"><span class="lab">пробел — старт · P — панель · в Демо 1–5 — сцены</span><button id="helpClose" class="lab" style="border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--ink)">Понятно</button></div>
 </section>
 <button id="show">Показать панель · P</button>
 <section id="panel" aria-label="Панель управления">
@@ -236,7 +241,7 @@ input.sl::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;bac
     <button id="play" aria-label="Старт или пауза"><svg viewBox="0 0 20 20"><path id="playIcon" d="M5 3l12 7-12 7z"/></svg></button>
     <div id="name">Свет<small id="partLab">Нажми ▶</small></div>
     <div id="tl"><span class="lab">сцены</span><svg id="curve" aria-label="Сцены трека"></svg></div>
-    <div id="mode" role="group" aria-label="Режим"><button data-m="auto" class="on" title="Сцены идут сами">Авто</button><button data-m="hand" title="Текущая сцена повторяется">Рука</button></div>
+    <button id="demo" aria-pressed="false" title="Готовая композиция играет сама">Демо</button>
     <button id="helpBtn" aria-label="Как играть">?</button>
     <button id="hide" aria-label="Скрыть панель">Скрыть · P</button>
   </div>
@@ -248,7 +253,7 @@ input.sl::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;bac
     </section>
     <section class="blk" id="bWho" aria-label="Кто играет">
       <h3>Кто играет</h3>
-      <p>фейдер — громкость (вверх громче) · авто — по сценам · вкл — всегда · выкл — молчит</p>
+      <p>вкл/выкл и громкость; каждый голос виден в свете</p>
       <div id="voices"></div>
       <button id="rand">Перемешать звон · R</button>
       <span class="lab" id="varLab"></span>
@@ -292,6 +297,9 @@ const parts = [
   { name: 'Угасание', from: 36, to: 44, level: .15, grow: .9,   wave: 0, voices: ['pad', 'bells4'] }
 ]
 const LOOP = 44
+// свободная игра: круг из четырёх аккордов, голоса включаешь сама
+const FREE = { name: 'Свободно', from: 0, to: 4, level: .8, grow: .9, wave: 0, voices: ['pad', 'bells8', 'sub', 'drums'] }
+const loopBars = () => (state.mode === 'demo' ? LOOP : 4)
 const BPM = 82 // исходный темп: барабаны идут вдвое быстрее — 164, как в драм-н-бейсе
 let bpm = BPM // текущий темп, ручка «Темп» в блоке «Ритм»
 // соль-диез минор: G#m – B – D#m – F#, аккорд на каждый такт
@@ -329,20 +337,19 @@ const L = Object.fromEntries(lights.map(l => [l.id, l.v]))
 
 // голоса: у каждого свой канал
 const voices = [
-  { id: 'pad',   name: 'Пэд',      mode: 'auto', vol: .8 },
-  { id: 'bass',  name: 'Бас',      mode: 'auto', vol: .8 },
-  { id: 'arp',   name: 'Звон',     mode: 'auto', vol: .8 },
-  { id: 'drums', name: 'Барабаны', mode: 'auto', vol: .8 },
-  { id: 'lead',  name: 'Мелодия',  mode: 'auto', vol: .8 }
+  { id: 'pad',   name: 'Пэд',      on: true,  vol: .8 },
+  { id: 'bass',  name: 'Бас',      on: false, vol: .8 },
+  { id: 'arp',   name: 'Звон',     on: false, vol: .8 },
+  { id: 'drums', name: 'Барабаны', on: false, vol: .8 },
+  { id: 'lead',  name: 'Мелодия',  on: true,  vol: .8 }
 ]
-// режим голоса: «авто» — играет, когда этого хочет сцена; «вкл» — всегда; «выкл» — молчит
-const modeNames = { auto: 'авто', on: 'вкл', off: 'выкл' }
+// вкл/выкл голоса. Свободно: звучат включённые. Демо: голоса вступают по сценам, «выкл» глушит
 const sceneToken = { pad: 'pad', bass: 'sub', drums: 'drums' }
-const voiceMode = id => voices.find(v => v.id === id).mode
+const isOn = id => voices.find(v => v.id === id).on
 // звучит ли голос в этой сцене с учётом режима
 function plays (part, id) {
-  const m = voiceMode(id)
-  if (m !== 'auto') return m === 'on'
+  if (!isOn(id)) return false
+  if (state.mode !== 'demo') return true
   if (id === 'arp') return part.voices.some(v => v.startsWith('bells'))
   if (id === 'lead') return true
   return part.voices.includes(sceneToken[id])
@@ -359,7 +366,7 @@ const rows = [['kick', 50, 92], ['snare', 102, 144], ['hat', 154, 194]]
 const rowNames = { kick: 'бочка', snare: 'малый', hat: 'хэт' }
 const S = 'samples/'
 
-const state = { started: false, playing: false, mode: 'auto', step: -1, bar: 0, variation: 0 }
+const state = { started: false, playing: false, mode: 'free', step: -1, bar: 0, variation: 0 }
 // события для визуала: затухают сами
 const env = { kick: 0, snare: 0, bass: 0, arp: 0, lead: 0, high: 0, flash: 0, heart: 0, note: 0 }
 let arpPattern = []
@@ -578,7 +585,7 @@ function applyLight () {
 function applyVoice (i) {
   if (!a.ch) return
   const vc = voices[i], c = a.ch[vc.id]
-  c.mute = vc.mode === 'off' || vc.vol < .01
+  c.mute = !vc.on || vc.vol < .01
   // громкость: 80% — как задумано, 100% — на 3 дБ громче, ниже — тише
   if (vc.vol >= .01) c.volume.rampTo(30 * Math.log10(vc.vol / .8), .05)
 }
@@ -601,14 +608,12 @@ function newArp () {
   document.getElementById('varLab').textContent = 'вариация ' + state.variation
 }
 
-function partAt (bar) { return parts.find(p => bar >= p.from && bar < p.to) }
+function partAt (bar) { return state.mode === 'demo' ? parts.find(p => bar >= p.from && bar < p.to) : FREE }
 
-// режим «Рука»: текущая часть повторяется по кругу
+// круг: в Демо — вся композиция, иначе четыре такта
 function setLoop () {
   const tr = Tone.getTransport()
-  if (state.mode === 'auto') { tr.loopStart = 0; tr.loopEnd = LOOP + 'm'; return }
-  const p = partAt(state.bar)
-  tr.loopStart = p.from + 'm'; tr.loopEnd = p.to + 'm'
+  tr.loopStart = 0; tr.loopEnd = loopBars() + 'm'
 }
 
 function flash (id) {
@@ -622,7 +627,7 @@ const draw = (fn, time) => Tone.getDraw().schedule(fn, time)
 function tick (time) {
   const tr = Tone.getTransport()
   const s16 = Math.round(tr.getTicksAtTime(time) / (tr.PPQ / 4))
-  const bar = Math.floor(s16 / 16) % LOOP, step = s16 % 16
+  const bar = Math.floor(s16 / 16) % loopBars(), step = s16 % 16
   const part = partAt(bar)
   const on = n => part.voices.includes(n)
   const ci = bar % 4, chord = chords[ci]
@@ -630,10 +635,10 @@ function tick (time) {
   const s16dur = Tone.Time('16n').toSeconds()
   draw(() => { state.bar = bar }, time)
 
-  if (step === 0 && bar % 8 === 0 && state.mode === 'auto') draw(newArp, time)
+  if (step === 0 && bar % 8 === 0 && state.mode === 'demo') draw(newArp, time)
 
   // «сердце» точки: три удара в начале (на третьем точка выпускает волны) и в угасании
-  const heartHit = (step === 0 && [1, 2, 3, 41, 42].includes(bar)) || (step === 8 && bar === 41)
+  const heartHit = state.mode === 'demo' && ((step === 0 && [1, 2, 3, 41, 42].includes(bar)) || (step === 8 && bar === 41))
   if (heartHit) {
     const strong = bar === 3 || (bar === 41 && step === 0)
     a.heart.volume.setValueAtTime(strong ? -2 : -8, time)
@@ -678,7 +683,7 @@ function duck (gain, depth, time) {
 function drumTick (time) {
   const tr = Tone.getTransport()
   const s32 = Math.round(tr.getTicksAtTime(time) / (tr.PPQ / 8))
-  const bar = Math.floor(s32 / 32) % LOOP, step = s32 % 16
+  const bar = Math.floor(s32 / 32) % loopBars(), step = s32 % 16
   const part = partAt(bar)
   const on = n => part.voices.includes(n)
   const s32dur = Tone.Time('32n').toSeconds()
@@ -798,18 +803,19 @@ function VoiceToggle (vc, i) {
   const el = document.createElement('div')
   el.className = 'voice'; el.dataset.v = vc.id
   const noMode = vc.id === 'lead' // мелодия играет только с клавиш: режим не нужен, только громкость
-  el.innerHTML = `<button class="dot" aria-label="Режим голоса: ${vc.name}"><i></i></button><button class="vm${noMode ? ' ghost' : ''}">${noMode ? '—' : 'авто'}</button><div class="fwrap"></div><span>${vc.name}</span>`
-  const paintOff = () => el.classList.toggle('off', vc.mode === 'off' || vc.vol < .01)
+  el.innerHTML = `<button class="dot" aria-label="Режим голоса: ${vc.name}"><i></i></button><button class="vm${noMode ? ' ghost' : ''}">${noMode ? '—' : vc.on ? 'вкл' : 'выкл'}</button><div class="fwrap"></div><span>${vc.name}</span>`
+  const paintOff = () => { el.classList.toggle('off', !vc.on || vc.vol < .01); el.classList.toggle('forced', vc.on) }
   el.querySelector('.fwrap').append(Fader(vc.vol, v => { vc.vol = v; paintOff(); applyVoice(i) }, 'Громкость: ' + vc.name))
   if (noMode) { el.querySelector('.dot').onclick = () => {}; return el }
   const btn = el.querySelector('.vm')
-  // нажатие по кругу: авто → вкл → выкл
+  // нажатие: вкл ↔ выкл
   const next = () => {
-    vc.mode = { auto: 'on', on: 'off', off: 'auto' }[vc.mode]
-    btn.textContent = modeNames[vc.mode]
-    paintOff(); el.classList.toggle('forced', vc.mode === 'on')
+    vc.on = !vc.on
+    btn.textContent = vc.on ? 'вкл' : 'выкл'
+    paintOff()
     applyVoice(i)
   }
+  paintOff()
   el.querySelector('.dot').onclick = next
   btn.onclick = next
   return el
@@ -824,8 +830,8 @@ const synthSections = [
   { name: 'Фильтр', knobs: [['cutoff', 'срез', 60, 8000, 'exp'], ['res', 'резон.', 0, 1], ['fEnv', 'огиб.', 0, 1], ['fA', 'A', .001, 4, 'exp'], ['fD', 'D', .01, 4, 'exp'], ['fS', 'S', 0, 1], ['fR', 'R', .01, 5, 'exp']] },
   { name: 'Громкость', knobs: [['aA', 'A', .001, 4, 'exp'], ['aD', 'D', .01, 4, 'exp'], ['aS', 'S', 0, 1], ['aR', 'R', .01, 5, 'exp']] },
   { name: 'LFO', knobs: [['lfoRate', 'скорость', .05, 12, 'exp'], ['lfoFreq', '→ высота', 0, 1], ['lfoFilter', '→ фильтр', 0, 1]] },
-  { name: 'Poly-Mod', knobs: [['pmB', 'B → A', 0, 1], ['pmEnv', 'огиб. → A', 0, 1]] },
-  { name: 'Glide', knobs: [['glide', 'время', 0, .5]] }
+  // Poly-Mod и Glide стоят рядом, в левой части панели — здесь тоже одним блоком
+  { name: 'Poly-Mod · Glide', knobs: [['pmB', 'B → A', 0, 1], ['pmEnv', 'огиб. → A', 0, 1], ['glide', 'glide', 0, .5]] }
 ]
 const presetNames = { lead: 'Мелодия', pad: 'Пэд', bass: 'Бас', arp: 'Звон' }
 const waveIcons = {
@@ -954,22 +960,38 @@ function drawCurve () {
   let svg = `<defs><filter id="glowK" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient></defs>`
   parts.forEach((p, i) => {
-    svg += `<g class="seg" data-i="${i}" style="cursor:pointer"><rect x="${x(p.from)}" y="0" width="${x(p.to) - x(p.from)}" height="${H}" fill="transparent"/>
+    svg += `<g class="seg" data-i="${i}"><rect x="${x(p.from)}" y="0" width="${x(p.to) - x(p.from)}" height="${H}" fill="transparent"/>
       <line x1="${x(p.from)}" x2="${x(p.from)}" y1="${top}" y2="${base + 4}" stroke="#3a3638"/>
       <text x="${x(p.from) + 5}" y="${base + 18}" font-size="11" fill="#8f8a8e" class="segName">${w < 480 ? i + 1 : (i + 1) + ' ' + p.name}</text></g>`
   })
   svg += `<path d="${d}" fill="none" stroke="url(#fade)" stroke-width="2" filter="url(#glowK)"/>`
   svg += '<circle id="head" r="5" fill="#fff" filter="url(#glowK)"/>'
   curve.innerHTML = svg
-  curve.querySelectorAll('.seg').forEach(g => { g.onclick = () => jump(+g.dataset.i) })
 }
+// высота линии в точке x: ищем по самой кривой, чтобы шарик не подпрыгивал над ней
+function curveY (x) {
+  const path = curve.querySelector('path'); if (!path) return 40
+  const len = path.getTotalLength()
+  let lo = 0, hi = len
+  for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (path.getPointAtLength(m).x < x) lo = m; else hi = m }
+  return path.getPointAtLength(lo).y
+}
+// шарик на линии сцен можно тянуть
+curve.addEventListener('pointerdown', e => {
+  if (state.mode !== 'demo') return
+  curve.setPointerCapture(e.pointerId)
+  const go = ev => { const r = curve.getBoundingClientRect(); seek(Math.max(0, Math.min(LOOP - .01, (ev.clientX - r.left) / r.width * LOOP))) }
+  go(e)
+  curve.onpointermove = ev => { if (curve.hasPointerCapture(ev.pointerId)) go(ev) }
+})
 function placeHead (pos) {
   const w = curve.clientWidth || 600, base = 40, top = 8
   const bar = Math.min(LOOP - .001, pos), p = partAt(Math.floor(bar))
   const head = document.getElementById('head'); if (!head) return
-  head.setAttribute('cx', (bar / LOOP) * w); head.setAttribute('cy', base - (base - top) * p.level)
+  const cx = (bar / LOOP) * w
+  head.setAttribute('cx', cx); head.setAttribute('cy', curveY(cx))
   curve.querySelectorAll('.segName').forEach((t, i) => { t.setAttribute('fill', parts[i] === p ? '#fff' : '#8f8a8e') })
-  document.getElementById('partLab').textContent = (state.playing ? 'Сцена: ' : 'Пауза · ') + p.name + (state.mode === 'hand' ? ' · повтор' : '')
+  document.getElementById('partLab').textContent = (state.playing ? 'Демо · ' : 'Пауза · ') + p.name
 }
 
 // NoteKeys: капли света (пентатоника) или пианино на две октавы (все ноты)
@@ -1006,7 +1028,7 @@ function setOct (d) { octave = Math.min(OCT_MAX, Math.max(OCT_MIN, octave + d));
 function playNote (note) {
   const k = keysEl.querySelector(`[data-note="${note}"]`)
   if (k) { k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 220) }
-  if (!state.started || voiceMode('lead') === 'off') return
+  if (!state.started || !isOn('lead')) return
   a.lead.triggerAttackRelease(shift(note), '4n', Tone.now(), .8)
   env.lead = 1; env.note = 1; env.flash = Math.max(env.flash, .3)
   flash('lead')
@@ -1045,10 +1067,27 @@ async function start () {
   document.getElementById('playIcon').setAttribute('d', state.playing ? 'M5 3h4v14H5zM11 3h4v14h-4z' : 'M5 3l12 7-12 7z')
 }
 function jump (i) {
-  state.bar = parts[i].from
+  if (state.mode !== 'demo') return
+  seek(parts[i].from)
+}
+function seek (bar) {
+  state.bar = Math.floor(bar)
   if (!state.started) return
-  if (state.mode === 'hand') setLoop()
-  Tone.getTransport().position = parts[i].from + ':0:0'
+  const tr = Tone.getTransport()
+  tr.ticks = Math.round(bar * tr.PPQ * 4)
+}
+// Демо: готовая композиция со сценами; выключила — снова свободная игра
+async function setDemo (on) {
+  if (!state.started) await enter()
+  state.mode = on ? 'demo' : 'free'
+  document.getElementById('demo').classList.toggle('on', on)
+  document.getElementById('demo').setAttribute('aria-pressed', on)
+  document.getElementById('top').classList.toggle('demo', on)
+  a.pad.releaseAll(); a.bass.releaseAll(); a.arp.releaseAll()
+  setLoop()
+  Tone.getTransport().position = 0
+  if (on) { voices.forEach((vc, i) => { if (vc.id !== 'lead' && !vc.on) { vc.on = true; applyVoice(i) } }); redrawVoices(); drawCurve() }
+  if (on && !state.playing) start()
 }
 const panel = document.getElementById('panel')
 function setHelp (show) {
@@ -1067,12 +1106,7 @@ document.getElementById('helpBtn').onclick = () => setHelp(!document.getElementB
 document.getElementById('helpClose').onclick = () => setHelp(false)
 document.getElementById('show').onclick = () => setPanel(true)
 document.getElementById('rand').onclick = () => { newArp(); const r = document.getElementById('rand'); r.classList.add('prism'); setTimeout(() => r.classList.remove('prism'), 300) }
-document.getElementById('mode').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return
-  state.mode = b.dataset.m
-  document.querySelectorAll('#mode button').forEach(x => x.classList.toggle('on', x === b))
-  if (state.started) setLoop()
-}
+document.getElementById('demo').onclick = () => setDemo(state.mode !== 'demo')
 addEventListener('keydown', e => {
   if (e.repeat || e.metaKey || e.ctrlKey) return
   const k = e.key.toLowerCase(), code = e.code
@@ -1098,7 +1132,8 @@ const lightsEl = document.getElementById('lights')
 lights.forEach(lt => lightsEl.appendChild(LightControl(lt)))
 const voicesEl = document.getElementById('voices')
 // мелодию играешь ты клавишами, поэтому её нет в «Кто играет»
-voices.forEach((vc, i) => voicesEl.appendChild(VoiceToggle(vc, i)))
+function redrawVoices () { voicesEl.innerHTML = ''; voices.forEach((vc, i) => voicesEl.appendChild(VoiceToggle(vc, i))) }
+redrawVoices()
 const tSl = document.getElementById('tempoSl')
 tSl.addEventListener('input', () => setTempo(+tSl.value))
 tSl.addEventListener('keydown', e => e.stopPropagation())
@@ -1304,10 +1339,11 @@ function frame (now) {
   // где мы в треке
   let progress = 0, part = parts[0], pos = 0
   if (state.started) {
-    pos = (tr.ticks / (tr.PPQ * 4)) % LOOP
+    pos = (tr.ticks / (tr.PPQ * 4)) % loopBars()
     part = partAt(Math.floor(pos))
     progress = (pos - part.from) / (part.to - part.from)
-    placeHead(pos)
+    if (state.mode === 'demo') placeHead(pos)
+    else document.getElementById('partLab').textContent = state.playing ? 'Свободно · включай голоса' : 'Нажми ▶'
     if (state.step !== lastStep) {
       seqEl.querySelectorAll('.ray.now').forEach(r => r.classList.remove('now'))
       seqEl.querySelectorAll(`g[data-s="${state.step}"] .ray`).forEach(r => r.classList.add('now'))
@@ -1315,7 +1351,7 @@ function frame (now) {
     }
     const drumsHere = plays(part, 'drums')
     seqEl.classList.toggle('mute', !drumsHere)
-    document.getElementById('seqNote').textContent = drumsHere ? '' : voiceMode('drums') === 'off' ? 'барабаны выключены' : 'в этой сцене барабанов нет — включи «вкл» у Барабанов'
+    document.getElementById('seqNote').textContent = drumsHere ? '' : !isOn('drums') ? 'барабаны выключены — включи на пульте' : 'в этой сцене барабанов нет'
   }
 
   // дыхание ручек: синус на ±0,3 вокруг значения, у каждой ручки свой темп
@@ -1334,7 +1370,7 @@ function frame (now) {
   for (const k in env) env[k] *= Math.exp(-dt * (decay[k] || 5))
 
   // форма: часть трека + ручки света
-  vis.grow = ease(vis.grow, part.grow * (1 + .35 * env.note), 6, dt) // нота с клавиш раздувает облако
+  vis.grow = ease(vis.grow, part.grow * (1 + .35 * env.note + .14 * env.bass), 6, dt) // нота раздувает облако, бас — пульсация
   vis.wave = ease(vis.wave, part.wave, .8, dt)
   vis.peak = ease(vis.peak, part.peak || 0, .7, dt)
 
@@ -1343,7 +1379,13 @@ function frame (now) {
   const partSec = (part.to - part.from) * barSec
   const ts = progress * partSec
   let spreadT = 1, dotT = 0
+  // свободно: облако раскрывается от числа звучащих голосов; тишина — только точка
+  const sounding = voices.filter(v => v.id !== 'lead' && v.on && v.vol > .01).length
   if (!state.started) { spreadT = 0; dotT = .3 }
+  else if (state.mode !== 'demo') {
+    spreadT = state.playing && sounding ? Math.min(1, .3 + .24 * sounding) : 0
+    dotT = .3
+  }
   else if (part === parts[0]) {
     const release = 3 * barSec, wavesFrom = release + .4
     const dotLife = smooth(ts / 3) * (1 - smooth((ts - release) / .7))
@@ -1430,7 +1472,7 @@ function frame (now) {
   gl.uniform2f(post.u.uRes, W, H)
   // Яркость 0 — темнота
   const bri = Math.min(1, L.bright / .3) * (.6 + .9 * L.bright)
-  gl.uniform1f(post.u.uBright, (.04 + vis.mid * 2 + .9 * env.note) * (1 + .25 * vis.peak + .35 * vis.peak * vis.high) * bri) // нота — вспышка света
+  gl.uniform1f(post.u.uBright, (.04 + vis.mid * 2 + .9 * env.note + .35 * env.arp) * (1 + .25 * vis.peak + .35 * vis.peak * vis.high) * bri) // нота — вспышка света
   gl.uniform1f(post.u.uFlash, env.flash * .2 * bri)
   gl.uniform1f(post.u.uDot, vis.dot * Math.min(1, .25 + bri))
   gl.drawArrays(gl.TRIANGLES, 0, 3)
