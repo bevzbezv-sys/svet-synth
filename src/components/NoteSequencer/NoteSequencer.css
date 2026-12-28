@@ -1,0 +1,37 @@
+.NoteSequencer {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.NoteSequencer .label {
+  font-size: 12px;
+  color: var(--dim);
+  margin-right: 2px;
+}
+
+.NoteSequencer button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 11px;
+  min-height: 30px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.NoteSequencer button.active {
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: var(--glow);
+}
+
+.NoteSequencer button:disabled {
+  opacity: 0.3;
+}
+
+.NoteSequencer .rates {
+  display: flex;
+  gap: 4px;
+  margin-left: 6px;
+}

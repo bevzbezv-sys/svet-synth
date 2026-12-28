@@ -20,11 +20,22 @@ import TempoSlider from '../components/TempoSlider/TempoSlider.jsx'
 import RaySequencer from '../components/RaySequencer/RaySequencer.jsx'
 import EuclidControls from '../components/EuclidControls/EuclidControls.jsx'
 import SynthPanel from '../components/SynthPanel/SynthPanel.jsx'
+import EffectsPanel from '../components/EffectsPanel/EffectsPanel.jsx'
+import NoteSequencer from '../components/NoteSequencer/NoteSequencer.jsx'
 
-const tabHints = {
-  play: 'голоса, ручки света, ритм',
-  synth: 'два осциллятора и шум → фильтр → громкость'
-}
+const tabs = [
+  ['play', 'Игра', 'голоса, ручки света, ритм'],
+  [
+    'synth',
+    'Синтезатор',
+    'осцилляторы → микшер → фильтр → огибающие; клавиши играют выбранным звуком'
+  ],
+  [
+    'effects',
+    'Эффекты',
+    'включай и сочетай: сатурация, восьмибитка, хорус, задержка, реверб…'
+  ]
+]
 
 export default class Container extends PureComponent {
   constructor(props) {
@@ -43,6 +54,9 @@ export default class Container extends PureComponent {
     this.panelObserver.observe(this.panel.current)
     window.addEventListener('resize', this.fitCanvas)
     window.addEventListener('keydown', this.handleKeyDown)
+    window.addEventListener('keyup', this.handleKeyUp)
+    // Ушла из окна с зажатой клавишей — нота не должна звучать вечно
+    window.addEventListener('blur', this.props.actions.releaseAllKeys)
     this.fitCanvas()
   }
 
@@ -57,6 +71,8 @@ export default class Container extends PureComponent {
     this.panelObserver.disconnect()
     window.removeEventListener('resize', this.fitCanvas)
     window.removeEventListener('keydown', this.handleKeyDown)
+    window.removeEventListener('keyup', this.handleKeyUp)
+    window.removeEventListener('blur', this.props.actions.releaseAllKeys)
   }
 
   fitCanvas = () => {
@@ -78,7 +94,7 @@ export default class Container extends PureComponent {
     const keys = keyMode === 'penta' ? pentatonic : piano
     const key = keys.find((k) => k.code === code)
 
-    if (key) return actions.playNote(key.note)
+    if (key) return actions.noteOn(key.note)
     if (code === 'Minus') return actions.shiftOctave(-1)
     if (code === 'Equal') return actions.shiftOctave(1)
 
@@ -91,6 +107,13 @@ export default class Container extends PureComponent {
       actions.togglePlay()
     }
     if (code === 'Escape') updateStore({ helpOpen: false })
+  }
+
+  handleKeyUp = (e) => {
+    const { keyMode } = getStore()
+    const keys = keyMode === 'penta' ? pentatonic : piano
+    const key = keys.find((k) => k.code === e.code)
+    if (key) this.props.actions.noteOff(key.note)
   }
 
   togglePanel = () => {
@@ -165,14 +188,13 @@ export default class Container extends PureComponent {
   }
 
   renderTabs() {
-    const { tab } = this.state.store
+    const { tab, clean } = this.state.store
+    const { actions } = this.props
+    const hint = tabs.find(([id]) => id === tab)[2]
 
     return (
       <div className="tabs" role="tablist">
-        {[
-          ['play', 'Игра'],
-          ['synth', 'Синтезатор']
-        ].map(([id, name]) => (
+        {tabs.map(([id, name]) => (
           <button
             key={id}
             role="tab"
@@ -183,7 +205,15 @@ export default class Container extends PureComponent {
             {name}
           </button>
         ))}
-        <span className="hint">{tabHints[tab]}</span>
+        <button
+          className={classnames('clean', { active: clean })}
+          aria-pressed={clean}
+          title="Только осцилляторы, фильтр и огибающие — без эффектов"
+          onClick={actions.toggleClean}
+        >
+          Чистый звук
+        </button>
+        <span className="hint">{hint}</span>
       </div>
     )
   }
@@ -255,13 +285,23 @@ export default class Container extends PureComponent {
           handleToggle={actions.toggleRecording}
           handleClear={actions.clearRecording}
         />
+        <NoteSequencer
+          mode={store.sequencerMode}
+          rate={store.sequencerRate}
+          handleMode={actions.setSequencerMode}
+          handleRate={actions.setSequencerRate}
+        />
         <KeyboardSwitch
           keyMode={store.keyMode}
           octave={store.octave}
           handleKeyMode={actions.setKeyMode}
           handleOctave={actions.shiftOctave}
         />
-        <NoteKeys keyMode={store.keyMode} handleNote={actions.playNote} />
+        <NoteKeys
+          keyMode={store.keyMode}
+          handleNoteOn={actions.noteOn}
+          handleNoteOff={actions.noteOff}
+        />
       </section>
     )
   }
@@ -317,6 +357,22 @@ export default class Container extends PureComponent {
     )
   }
 
+  renderEffects() {
+    const { store } = this.state
+    const { actions } = this.props
+
+    return (
+      <section className="block synth" aria-label="Эффекты">
+        <EffectsPanel
+          values={store.effects}
+          clean={store.clean}
+          handleToggle={actions.toggleEffect}
+          handleParam={actions.setEffectParam}
+        />
+      </section>
+    )
+  }
+
   render() {
     const { store } = this.state
     const { actions } = this.props
@@ -355,9 +411,10 @@ export default class Container extends PureComponent {
           {this.renderTop()}
           {this.renderTabs()}
           <div
-            className={classnames('body', { synthTab: store.tab === 'synth' })}
+            className={classnames('body', { synthTab: store.tab !== 'play' })}
           >
             {store.tab === 'synth' ? this.renderSynth() : null}
+            {store.tab === 'effects' ? this.renderEffects() : null}
             {store.tab === 'play' ? this.renderVoices() : null}
             {store.tab === 'play' ? this.renderLights() : null}
             {this.renderMelody()}

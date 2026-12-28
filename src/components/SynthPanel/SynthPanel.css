@@ -78,3 +78,36 @@
     gap: 8px;
   }
 }
+
+.SynthPanel .choice {
+  display: flex;
+  gap: 3px;
+}
+
+.SynthPanel .choice button,
+.SynthPanel .target button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 9px;
+  min-height: 26px;
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.SynthPanel .choice button.active,
+.SynthPanel .target button.active {
+  border-color: var(--ink);
+  color: #000;
+  background: var(--ink);
+}
+
+.SynthPanel .target {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.SynthPanel .target.off .SynthKnob {
+  opacity: 0.4;
+}

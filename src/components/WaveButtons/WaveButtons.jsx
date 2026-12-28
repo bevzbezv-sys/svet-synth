@@ -1,33 +1,32 @@
 import classnames from 'classnames'
 import React, { PureComponent } from 'react'
 
-const waves = [
-  { id: 'sawtooth', name: 'пила', icon: 'M1 11 L10 1 L10 11 L19 1' },
-  { id: 'square', name: 'квадрат', icon: 'M1 11 V1 H10 V11 H19 V1' },
-  {
-    id: 'triangle',
-    name: 'треугольник',
-    icon: 'M1 11 L5.5 1 L10 11 L14.5 1 L19 11'
-  }
-]
+const waves = {
+  sine: { name: 'синус', icon: 'M1 6 C4 -2 7 -2 10 6 S16 14 19 6' },
+  triangle: { name: 'треугольник', icon: 'M1 11 L5.5 1 L10 11 L14.5 1 L19 11' },
+  sawtooth: { name: 'пила', icon: 'M1 11 L10 1 L10 11 L19 1' },
+  square: { name: 'квадрат', icon: 'M1 11 V1 H10 V11 H19 V1' },
+  random: { name: 'случайная', icon: 'M1 8 H4 V2 H8 V10 H12 V4 H15 V9 H19' }
+}
 
-// Форма волны осциллятора: пила, квадрат, треугольник
+// Форма волны: осциллятора или LFO
 export default class WaveButtons extends PureComponent {
   render() {
-    const { value, handleChange } = this.props
+    const { value, options, handleChange } = this.props
 
     return (
       <div className="WaveButtons">
-        {waves.map((wave) => (
+        {options.map((id) => (
           <button
-            key={wave.id}
-            className={classnames({ active: value === wave.id })}
-            aria-label={wave.name}
-            aria-pressed={value === wave.id}
-            onClick={() => handleChange(wave.id)}
+            key={id}
+            className={classnames({ active: value === id })}
+            aria-label={waves[id].name}
+            title={waves[id].name}
+            aria-pressed={value === id}
+            onClick={() => handleChange(id)}
           >
             <svg viewBox="0 0 20 12">
-              <path d={wave.icon} />
+              <path d={waves[id].icon} />
             </svg>
           </button>
         ))}

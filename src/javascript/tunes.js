@@ -91,38 +91,96 @@ const samples = {
   }
 }
 
-// ДВИЖОК ПО МОТИВАМ PROPHET-5
-// осциллятор A + осциллятор B + шум → микшер → фильтр с резонансом (своя ADSR)
-// → усилитель (своя ADSR). LFO качает высоту или фильтр, Poly-Mod даёт
-// «колокольные» звуки, Glide — скольжение.
+// ДВИЖОК СИНТЕЗАТОРА
+// осциллятор A + осциллятор B + шум → микшер с перегрузом → фильтр
+// (мягкий или острый, своя огибающая) → огибающая громкости.
+// LFO качает высоту, фильтр или громкость — каждое назначение включается отдельно.
+// Накал: пока держишь ноту, B всё сильнее раскачивает A, фильтр открывается —
+// нота разгорается, и свет вместе с ней.
 // Патч — все настройки одного звука, как ячейка памяти в настоящем синтезаторе
-// prettier-ignore
-const patches = {
-  bass: { aWave: 'triangle', aPw: 0.5, bWave: 'triangle', bSemi: -12, bFine: 0, mixA: 0.9, mixB: 0.7, mixNoise: 0, cutoff: 240, res: 0.1, fEnv: 0.25, fA: 0.01, fD: 0.35, fS: 0.3, fR: 0.3, aA: 0.01, aD: 0.2, aS: 1, aR: 0.25, lfoRate: 4, lfoFreq: 0, lfoFilter: 0, pmB: 0, pmEnv: 0, glide: 0.02, vol: -6 },
-  pad: { aWave: 'sawtooth', aPw: 0.5, bWave: 'sawtooth', bSemi: 0, bFine: 0.25, mixA: 0.7, mixB: 0.7, mixNoise: 0.03, cutoff: 520, res: 0.25, fEnv: 0.45, fA: 1, fD: 1.5, fS: 0.5, fR: 1.5, aA: 0.6, aD: 1, aS: 0.85, aR: 1.8, lfoRate: 0.25, lfoFreq: 0, lfoFilter: 0.25, pmB: 0, pmEnv: 0, glide: 0, vol: -11 },
-  arp: { aWave: 'triangle', aPw: 0.5, bWave: 'triangle', bSemi: 19, bFine: 0, mixA: 1, mixB: 0, mixNoise: 0, cutoff: 2600, res: 0.15, fEnv: 0.3, fA: 0.001, fD: 0.4, fS: 0, fR: 0.5, aA: 0.001, aD: 0.9, aS: 0, aR: 0.8, lfoRate: 5, lfoFreq: 0, lfoFilter: 0, pmB: 0.35, pmEnv: 0, glide: 0, vol: -7 },
-  lead: { aWave: 'sawtooth', aPw: 0.5, bWave: 'square', bSemi: 12, bFine: 0.1, mixA: 0.8, mixB: 0.3, mixNoise: 0, cutoff: 1100, res: 0.35, fEnv: 0.45, fA: 0.005, fD: 0.45, fS: 0.35, fR: 0.5, aA: 0.01, aD: 0.3, aS: 0.7, aR: 0.6, lfoRate: 5.5, lfoFreq: 0.12, lfoFilter: 0, pmB: 0, pmEnv: 0, glide: 0.06, vol: -9 }
+const basePatch = {
+  aWave: 'sawtooth',
+  aSemi: 0,
+  aPw: 0.5,
+  bWave: 'sawtooth',
+  bSemi: 0,
+  bPw: 0.5,
+  bFine: 0,
+  mixA: 0.8,
+  mixB: 0.5,
+  mixNoise: 0,
+  drive: 0,
+  cutoff: 1000,
+  res: 0.2,
+  filterMode: 'soft',
+  fEnv: 0.3,
+  fA: 0.01,
+  fD: 0.4,
+  fS: 0.4,
+  fR: 0.5,
+  aA: 0.01,
+  aD: 0.3,
+  aS: 0.8,
+  aR: 0.5,
+  lfoShape: 'sine',
+  lfoRate: 4,
+  lfoToPitch: false,
+  lfoPitch: 0.15,
+  lfoToFilter: false,
+  lfoFilter: 0.25,
+  lfoToAmp: false,
+  lfoAmp: 0.3,
+  heat: 0,
+  heatTime: 2,
+  glide: 0,
+  vol: -9
 }
 
-const presetNames = { lead: 'Мелодия', pad: 'Пэд', bass: 'Бас', arp: 'Звон' }
+// prettier-ignore
+const patches = {
+  bass: { ...basePatch, aWave: 'triangle', bWave: 'triangle', bSemi: -12, mixA: 0.9, mixB: 0.7, cutoff: 240, res: 0.1, fEnv: 0.25, fA: 0.01, fD: 0.35, fS: 0.3, fR: 0.3, aA: 0.01, aD: 0.2, aS: 1, aR: 0.25, glide: 0.02, vol: -6 },
+  pad: { ...basePatch, bFine: 0.25, mixA: 0.7, mixB: 0.7, mixNoise: 0.03, cutoff: 520, res: 0.25, fEnv: 0.45, fA: 1, fD: 1.5, fS: 0.5, fR: 1.5, aA: 0.6, aD: 1, aS: 0.85, aR: 1.8, lfoRate: 0.25, lfoToFilter: true, lfoFilter: 0.25, vol: -11 },
+  // Звон: Накал без разгона — B сразу раскачивает A, получается колокольчик
+  arp: { ...basePatch, aWave: 'triangle', bWave: 'triangle', bSemi: 19, mixA: 1, mixB: 0, cutoff: 2600, res: 0.15, fEnv: 0.3, fA: 0.001, fD: 0.4, fS: 0, fR: 0.5, aA: 0.001, aD: 0.9, aS: 0, aR: 0.8, lfoRate: 5, heat: 0.18, heatTime: 0.005, vol: -7 },
+  // Мелодия: долгая нота разгорается за пару секунд
+  lead: { ...basePatch, bWave: 'square', bSemi: 12, bFine: 0.1, mixA: 0.8, mixB: 0.3, cutoff: 1100, res: 0.35, fEnv: 0.45, fA: 0.005, fD: 0.45, fS: 0.35, fR: 0.5, aA: 0.01, aD: 0.3, aS: 0.7, aR: 0.6, lfoRate: 5.5, lfoToPitch: true, lfoPitch: 0.12, heat: 0.4, heatTime: 2.5, glide: 0.06, vol: -9 },
+  // Жир: два пилообразных на октаву, острый фильтр, перегруз — плотный бас-лид
+  fat: { ...basePatch, bSemi: -12, bFine: 0.15, mixA: 0.9, mixB: 0.8, drive: 0.35, cutoff: 380, res: 0.45, filterMode: 'sharp', fEnv: 0.6, fA: 0.005, fD: 0.5, fS: 0.35, fR: 0.3, aA: 0.005, aD: 0.4, aS: 0.85, aR: 0.25, glide: 0.04, vol: -9 },
+  // Роскошь: пила и узкий квадрат с расстройкой, мягкий фильтр медленно дышит
+  lush: { ...basePatch, bWave: 'square', bPw: 0.3, bFine: 0.45, mixA: 0.7, mixB: 0.6, cutoff: 1400, res: 0.15, fEnv: 0.35, fA: 0.15, fD: 1.2, fS: 0.55, fR: 1.2, aA: 0.25, aD: 1, aS: 0.8, aR: 1.6, lfoRate: 0.4, lfoToFilter: true, lfoFilter: 0.15, heat: 0.15, heatTime: 3, vol: -12 }
+}
 
-// Панель синтезатора: параметр — ключ патча, подпись, диапазон и шкала.
-// group 1 — откуда звук (осцилляторы, микшер, фильтр), group 2 — как он живёт
-// во времени (громкость, LFO, Poly-Mod, Glide). На узком экране группы
-// стоят двумя ровными рядами, на широком — в одну линию
+// Звуки, которыми играют клавиши. Первые четыре — голоса группы:
+// крутишь звук, и он меняется и на клавишах, и в круге
+const presetNames = {
+  lead: 'Мелодия',
+  pad: 'Пэд',
+  bass: 'Бас',
+  arp: 'Звон',
+  fat: 'Жир',
+  lush: 'Роскошь'
+}
+
+// Панель синтезатора: ручка — [ключ патча, подпись, от, до, шкала].
+// group 1 — откуда звук (осцилляторы, микшер, фильтр),
+// group 2 — как он живёт во времени (огибающие, LFO, Накал)
 const synthSections = [
   {
     name: 'Осциллятор A',
     group: 1,
     wave: 'aWave',
-    knobs: [['aPw', 'ширина', 0.05, 0.95]]
+    knobs: [
+      ['aSemi', 'полутоны', -24, 24, 'semi'],
+      ['aPw', 'ширина', 0.05, 0.95]
+    ]
   },
   {
     name: 'Осциллятор B',
     group: 1,
     wave: 'bWave',
     knobs: [
-      ['bSemi', 'частота', -24, 24, 'semi'],
+      ['bSemi', 'полутоны', -24, 24, 'semi'],
+      ['bPw', 'ширина', 0.05, 0.95],
       ['bFine', 'расстр.', 0, 1]
     ]
   },
@@ -132,16 +190,30 @@ const synthSections = [
     knobs: [
       ['mixA', 'A', 0, 1],
       ['mixB', 'B', 0, 1],
-      ['mixNoise', 'шум', 0, 1]
+      ['mixNoise', 'шум', 0, 1],
+      ['drive', 'перегруз', 0, 1]
     ]
   },
   {
     name: 'Фильтр',
     group: 1,
+    choice: {
+      key: 'filterMode',
+      options: [
+        ['soft', 'мягкий'],
+        ['sharp', 'острый']
+      ]
+    },
     knobs: [
-      ['cutoff', 'срез', 60, 8000, 'exp'],
+      ['cutoff', 'срез', 60, 8000, 'hz'],
       ['res', 'резон.', 0, 1],
-      ['fEnv', 'огиб.', 0, 1],
+      ['fEnv', 'огиб.', 0, 1]
+    ]
+  },
+  {
+    name: 'Огибающая фильтра',
+    group: 1,
+    knobs: [
       ['fA', 'A', 0.001, 4, 'exp'],
       ['fD', 'D', 0.01, 4, 'exp'],
       ['fS', 'S', 0, 1],
@@ -149,7 +221,7 @@ const synthSections = [
     ]
   },
   {
-    name: 'Громкость',
+    name: 'Огибающая',
     group: 2,
     knobs: [
       ['aA', 'A', 0.001, 4, 'exp'],
@@ -161,22 +233,139 @@ const synthSections = [
   {
     name: 'LFO',
     group: 2,
-    knobs: [
-      ['lfoRate', 'скорость', 0.05, 12, 'exp'],
-      ['lfoFreq', '→ высота', 0, 1],
-      ['lfoFilter', '→ фильтр', 0, 1]
+    wave: 'lfoShape',
+    waves: ['sine', 'triangle', 'sawtooth', 'square', 'random'],
+    knobs: [['lfoRate', 'скорость', 0.05, 12, 'hz']],
+    toggles: [
+      ['lfoToPitch', '→ высота', ['lfoPitch', 'высота', 0, 1]],
+      ['lfoToFilter', '→ фильтр', ['lfoFilter', 'фильтр', 0, 1]],
+      ['lfoToAmp', '→ громк.', ['lfoAmp', 'громк.', 0, 1]]
     ]
   },
-  // Poly-Mod и Glide стоят рядом, в левой части панели
   {
-    name: 'Poly-Mod · Glide',
+    name: 'Накал · Glide',
     group: 2,
     knobs: [
-      ['pmB', 'B → A', 0, 1],
-      ['pmEnv', 'огиб. → A', 0, 1],
+      ['heat', 'накал', 0, 1],
+      ['heatTime', 'разгор', 0.005, 8, 'exp'],
       ['glide', 'glide', 0, 0.5]
     ]
   }
+]
+
+// ЭФФЕКТЫ: цепочка после синтезаторов, каждый включается отдельно.
+// «Чистый звук» выключает всё разом — остаются только осцилляторы и фильтр
+const effects = [
+  {
+    id: 'saturation',
+    name: 'Сатурация',
+    about: 'тёплые гармоники, как пульт 70-х',
+    knobs: [
+      ['drive', 'драйв', 0, 1],
+      ['mix', 'микс', 0, 1]
+    ],
+    value: { on: false, drive: 0.4, mix: 0.6 }
+  },
+  {
+    id: 'crusher',
+    name: 'Восьмибитка',
+    about: 'грубое зерно, как приставка',
+    knobs: [
+      ['bits', 'биты', 2, 12, 'semi'],
+      ['mix', 'микс', 0, 1]
+    ],
+    value: { on: false, bits: 5, mix: 0.5 }
+  },
+  {
+    id: 'ring',
+    name: 'Кольцевая',
+    about: 'металл и «битость»',
+    knobs: [
+      ['frequency', 'частота', 20, 2000, 'hz'],
+      ['mix', 'микс', 0, 1]
+    ],
+    value: { on: false, frequency: 180, mix: 0.4 }
+  },
+  {
+    id: 'chorus',
+    name: 'Хорус',
+    about: 'звук шире и гуще',
+    knobs: [
+      ['rate', 'скорость', 0.1, 8, 'hz'],
+      ['depth', 'глубина', 0, 1],
+      ['mix', 'микс', 0, 1]
+    ],
+    value: { on: false, rate: 1.2, depth: 0.6, mix: 0.5 }
+  },
+  {
+    id: 'phaser',
+    name: 'Фейзер',
+    about: 'плывущий «космический» сдвиг',
+    knobs: [
+      ['rate', 'скорость', 0.05, 6, 'hz'],
+      ['depth', 'глубина', 0, 1],
+      ['mix', 'микс', 0, 1]
+    ],
+    value: { on: false, rate: 0.4, depth: 0.6, mix: 0.5 }
+  },
+  {
+    id: 'delay',
+    name: 'Задержка',
+    about: 'повторы слева и справа',
+    knobs: [
+      ['time', 'время', 0.05, 1, 'exp'],
+      ['feedback', 'повторы', 0, 0.9],
+      ['mix', 'микс', 0, 1]
+    ],
+    value: { on: false, time: 0.55, feedback: 0.4, mix: 0.3 }
+  },
+  {
+    id: 'reverb',
+    name: 'Реверб',
+    about: 'зал вокруг звука',
+    knobs: [
+      ['decay', 'длина', 0.5, 12, 'exp'],
+      ['mix', 'микс', 0, 1]
+    ],
+    value: { on: false, decay: 4, mix: 0.35 }
+  },
+  {
+    id: 'eq',
+    name: 'Эквалайзер',
+    about: 'четыре полосы: низ, низ-середина, верх-середина, верх',
+    knobs: [
+      ['low', '120 Гц', -12, 12, 'db'],
+      ['lowMid', '500 Гц', -12, 12, 'db'],
+      ['highMid', '2,5 кГц', -12, 12, 'db'],
+      ['high', '8 кГц', -12, 12, 'db']
+    ],
+    value: { on: false, low: 0, lowMid: 0, highMid: 0, high: 0 }
+  },
+  {
+    id: 'compressor',
+    name: 'Компрессор',
+    about: 'выравнивает громкость, звук плотнее',
+    knobs: [
+      ['amount', 'сила', 0, 1],
+      ['gain', 'усиление', 0, 12, 'db']
+    ],
+    value: { on: false, amount: 0.5, gain: 4 }
+  }
+]
+
+// Секвенсор нот: синтезатор сам играет ноты аккорда (или зажатые клавиши)
+const noteSequencerModes = [
+  ['off', 'выкл'],
+  ['up', '↑'],
+  ['down', '↓'],
+  ['updown', '↑↓'],
+  ['random', 'случайно']
+]
+
+const noteSequencerRates = [
+  [4, '1/4'],
+  [2, '1/8'],
+  [1, '1/16']
 ]
 
 export {
@@ -196,5 +385,8 @@ export {
   samples,
   patches,
   presetNames,
-  synthSections
+  synthSections,
+  effects,
+  noteSequencerModes,
+  noteSequencerRates
 }

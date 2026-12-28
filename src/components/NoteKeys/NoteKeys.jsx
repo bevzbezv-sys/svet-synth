@@ -8,21 +8,28 @@ const noteName = (note) => note.replace(/\d/, '')
 const isBlack = (note) => note.includes('#')
 
 // Клавиши мелодии: капли света (пентатоника) или пианино на две октавы.
-// Каждая нажатая или сыгранная записью нота подсвечивается
+// Нота звучит, пока держишь палец или кнопку мыши. Каждая нажатая
+// или сыгранная записью нота подсвечивается
 export default class NoteKeys extends PureComponent {
   constructor(props) {
     super(props)
     this.state = { lit: {} }
     this.timers = {}
+    // Какой палец держит какую ноту
+    this.pointers = new Map()
   }
 
   componentDidMount() {
     this.unsubscribe = on('key', this.light)
+    window.addEventListener('pointerup', this.handlePointerUp)
+    window.addEventListener('pointercancel', this.handlePointerUp)
   }
 
   componentWillUnmount() {
     this.unsubscribe()
     Object.values(this.timers).forEach(clearTimeout)
+    window.removeEventListener('pointerup', this.handlePointerUp)
+    window.removeEventListener('pointercancel', this.handlePointerUp)
   }
 
   light = (note) => {
@@ -37,7 +44,15 @@ export default class NoteKeys extends PureComponent {
     const key = e.target.closest('[data-note]')
     if (!key) return
     e.preventDefault()
-    this.props.handleNote(key.dataset.note)
+    this.pointers.set(e.pointerId, key.dataset.note)
+    this.props.handleNoteOn(key.dataset.note)
+  }
+
+  handlePointerUp = (e) => {
+    const note = this.pointers.get(e.pointerId)
+    if (!note) return
+    this.pointers.delete(e.pointerId)
+    this.props.handleNoteOff(note)
   }
 
   renderPentatonic() {

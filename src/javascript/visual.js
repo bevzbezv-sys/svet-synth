@@ -7,7 +7,7 @@ import {
 } from './shaders.js'
 import { parts, partAt } from './arrangement.js'
 import { getStore, env } from './store.js'
-import { getPosition, bandLevel } from './controller.js'
+import { getPosition, bandLevel, getHeat } from './controller.js'
 import { updateBreathing, decayEnvelopes } from './automation.js'
 import { ease, smooth, burst } from './utilities.js'
 
@@ -212,7 +212,7 @@ function updateShape(dt) {
 
   vis.grow = ease(
     vis.grow,
-    part.grow * (1 + 0.35 * env.note + 0.14 * env.bass),
+    part.grow * (1 + 0.35 * env.note + 0.14 * env.bass + 0.25 * env.heat),
     6,
     dt
   )
@@ -258,7 +258,8 @@ function updateShape(dt) {
 
   vis.spread = ease(vis.spread, spread, 6, dt)
   // Без музыки нота зажигает точку
-  vis.dot = (dot + 1.3 * env.note) * (1 - smooth(vis.spread / 0.3))
+  vis.dot =
+    (dot + 1.3 * env.note + 1.5 * env.heat) * (1 - smooth(vis.spread / 0.3))
 }
 
 // Как в TouchDesigner: яркость идёт за средними частотами почти без задержки
@@ -304,6 +305,8 @@ function frame(now) {
 
   updateBreathing(dt)
   decayEnvelopes(dt)
+  // Накал не затухает сам: он держится, пока держишь ноту
+  env.heat = ease(env.heat, getHeat(), 8, dt)
   updateShape(dt)
   updateListening(dt)
   resizeVisual()
@@ -417,7 +420,9 @@ function drawFeedback(lights) {
     0.7 * env.snare * lights.punch +
     vis.peak * (0.5 + 1.6 * vis.high + 0.8 * env.snare)
   const rays =
-    Math.min(1, vis.spread / 0.3) * (music + 0.45 * kickHit) + 2.6 * env.note
+    Math.min(1, vis.spread / 0.3) * (music + 0.45 * kickHit) +
+    2.6 * env.note +
+    2.2 * env.heat
   gl.uniform1f(feedback.u.uRays, rays)
   gl.uniform1f(
     feedback.u.uLen,
@@ -444,7 +449,7 @@ function drawScreen(target, lights) {
   // Свет 0 — темнота. Нота — вспышка, звон — мерцание
   const bright = Math.min(1, lights.bright / 0.3) * (0.6 + 0.9 * lights.bright)
   const level =
-    (0.04 + vis.mid * 2 + 0.9 * env.note + 0.35 * env.arp) *
+    (0.04 + vis.mid * 2 + 0.9 * env.note + 0.35 * env.arp + 1.2 * env.heat) *
     (1 + 0.25 * vis.peak + 0.35 * vis.peak * vis.high)
   gl.uniform1f(post.u.uBright, level * bright)
   gl.uniform1f(post.u.uFlash, env.flash * 0.2 * bright)

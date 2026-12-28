@@ -9,7 +9,8 @@ import {
   OCTAVE_MAX,
   RECORD_BARS,
   samples,
-  patches
+  patches,
+  pentatonic
 } from './tunes.js'
 import {
   parts,
@@ -19,7 +20,8 @@ import {
   arpEvery,
   heartbeatAt
 } from './arrangement.js'
-import { EngineSynth } from './engine.js'
+import { PolySynth } from './synth.js'
+import { EffectsChain } from './effects.js'
 import { clamp, euclid, volume } from './utilities.js'
 import {
   getStore,
@@ -39,9 +41,17 @@ let analyser = null
 // вторую ноту над ней перемешивает кнопка «Перемешать звон»
 let arpPattern = []
 
-// Запись мелодии: ноты с местом в круге из четырёх тактов
+// Запись мелодии: ноты с местом в круге из четырёх тактов и длительностью
 let recordedNotes = []
 let recordedPart = null
+
+// Зажатые клавиши: какая нота на самом деле звучит (с учётом октавы),
+// когда нажата и пишется ли в запись
+const heldKeys = new Map()
+
+// Секвенсор нот: где он сейчас в своём рисунке
+let sequencerIndex = 0
+let sequencerDirection = 1
 
 const synthIds = ['pad', 'bass', 'arp', 'lead']
 
@@ -90,6 +100,8 @@ async function buildAudio() {
   // поэтому звучат как один инструмент
   const tape = new Tone.Chebyshev(2).connect(master)
   tape.wet.value = 0.15
+  const fx = new EffectsChain()
+  fx.output.connect(tape)
   const space = new Tone.Reverb({ decay: 9, preDelay: 0.03, wet: 1 }).connect(
     master
   )
@@ -100,7 +112,7 @@ async function buildAudio() {
   const sends = {}
   synthIds.forEach((id) => {
     channels[id].disconnect()
-    channels[id].connect(tape)
+    channels[id].connect(fx.input)
     sends[id] = new Tone.Gain(0).connect(
       id === 'arp' || id === 'lead' ? echo : space
     )
@@ -111,13 +123,14 @@ async function buildAudio() {
   const padDuck = new Tone.Gain(1).connect(channels.pad)
   const bassDuck = new Tone.Gain(1).connect(channels.bass)
 
-  // Четыре голоса — четыре патча одного и того же синтезатора
+  // Четыре голоса — четыре патча одного и того же синтезатора.
+  // Клавиши (lead) играют тем звуком, который открыт на панели синтезатора
   const patchStore = getPatchStore()
   const synths = {
-    pad: new EngineSynth(patchStore.pad, 8, padDuck),
-    bass: new EngineSynth(patchStore.bass, 2, bassDuck),
-    arp: new EngineSynth(patchStore.arp, 6, channels.arp),
-    lead: new EngineSynth(patchStore.lead, 6, channels.lead)
+    pad: new PolySynth(patchStore.pad, 8, padDuck),
+    bass: new PolySynth(patchStore.bass, 2, bassDuck),
+    arp: new PolySynth(patchStore.arp, 6, channels.arp),
+    lead: new PolySynth(patchStore[getStore().editing], 8, channels.lead)
   }
 
   // Барабаны: зал для «Шлейфа», перегруз для «Удара»
@@ -136,10 +149,12 @@ async function buildAudio() {
   heart.volume.value = -6
 
   await Tone.loaded()
-  await Promise.all([space.ready, hall.ready])
+  await Promise.all([space.ready, hall.ready, fx.ready()])
 
   audio = {
     channels,
+    tape,
+    fx,
     sends,
     echo,
     synths,
@@ -152,6 +167,7 @@ async function buildAudio() {
   }
 
   applyLights()
+  applyEffects()
   getStore().voices.forEach((voice) => applyVoice(voice.id))
 
   const transport = Tone.getTransport()
@@ -194,6 +210,37 @@ async function togglePlay() {
 
 function releaseSynths() {
   ;['bass', 'pad', 'arp'].forEach((id) => audio.synths[id].releaseAll())
+}
+
+// ЭФФЕКТЫ
+
+function applyEffects() {
+  if (!audio) return
+  const { effects, clean } = getStore()
+  audio.fx.apply(effects, clean)
+}
+
+function toggleEffect(id) {
+  const { effects } = getStore()
+  updateStore({
+    effects: { ...effects, [id]: { ...effects[id], on: !effects[id].on } }
+  })
+  applyEffects()
+}
+
+function setEffectParam(id, key, value) {
+  const { effects } = getStore()
+  updateStore({
+    effects: { ...effects, [id]: { ...effects[id], [key]: value } }
+  })
+  applyEffects()
+}
+
+// «Чистый звук»: только осцилляторы, фильтр и огибающие, без обработки
+function toggleClean() {
+  updateStore({ clean: !getStore().clean })
+  applyEffects()
+  applyLights()
 }
 
 // Круг: в Демо — вся композиция, иначе четыре такта
@@ -259,8 +306,11 @@ function applyLights() {
     synth.apply()
   })
 
-  // Шлейф: 0 — сухо, как в маленькой комнате; максимум — огромный зал
-  const wet = trail * trail
+  // Шлейф: 0 — сухо, как в маленькой комнате; максимум — огромный зал.
+  // «Чистый звук» убирает и его, и «плёнку»
+  const { clean } = getStore()
+  const wet = clean ? 0 : trail * trail
+  ramp(audio.tape.wet, clean ? 0 : 0.15)
   ;['pad', 'arp', 'lead'].forEach((id) => ramp(audio.sends[id].gain, wet * 1.8))
   ramp(audio.sends.bass.gain, wet * 0.15)
   ramp(audio.drumSend.gain, wet * 0.7)
@@ -426,6 +476,8 @@ function tick(time) {
     }, time)
   }
 
+  playSequencer(time, step, chord, s16Duration)
+
   // Звон: «тынь-тынь» по фа-диез, между ними — ноты аккорда
   if (!plays(part, voice('arp'), mode)) return
   const every = arpEvery(part)
@@ -518,15 +570,38 @@ function shiftNote(note) {
     : note
 }
 
-function playNote(note) {
+// Нажала клавишу: нота звучит, пока держишь
+function noteOn(note) {
   emit('key', note)
   const { started, playing, recording } = getStore()
-  if (!started || !audio || !getVoice('lead').on) return
+  if (!started || !audio || heldKeys.has(note)) return
 
-  audio.synths.lead.triggerAttackRelease(shiftNote(note), '4n', Tone.now(), 0.8)
-  if (recording && playing) recordNote(note)
+  const played = shiftNote(note)
+  heldKeys.set(note, {
+    played,
+    startedAt: Tone.now(),
+    recordTicks: recording && playing ? Tone.getTransport().ticks : null
+  })
+  if (!getVoice('lead').on) return
+
+  audio.synths.lead.triggerAttack(played, Tone.now(), 0.8)
   noteLight()
   emit('flash', 'lead')
+}
+
+// Отпустила: нота гаснет по огибающей
+function noteOff(note) {
+  const key = heldKeys.get(note)
+  if (!key) return
+  heldKeys.delete(note)
+  if (!audio) return
+
+  audio.synths.lead.triggerRelease(key.played, Tone.now())
+  if (key.recordTicks !== null) recordNote(note, key)
+}
+
+function releaseAllKeys() {
+  Array.from(heldKeys.keys()).forEach(noteOff)
 }
 
 // Нота — вспышка: облако раздувается, свет ярче
@@ -536,7 +611,28 @@ function noteLight() {
   env.flash = Math.max(env.flash, 0.3)
 }
 
+// Накал для визуала: сильнее, чем дольше держишь и чем выше нота
+function getHeat() {
+  if (!audio || !heldKeys.size) return 0
+  const patch = audio.synths.lead.patch
+  const now = Tone.now()
+  let heat = 0
+  heldKeys.forEach((key) => {
+    const grow = Math.min(
+      1,
+      (now - key.startedAt) / Math.max(0.05, patch.heatTime)
+    )
+    const pitch = Math.min(
+      1,
+      Math.max(0, (Tone.Frequency(key.played).toMidi() - 48) / 36)
+    )
+    heat = Math.max(heat, grow * (0.6 + 0.4 * pitch))
+  })
+  return heat * (0.4 + patch.heat)
+}
+
 function setKeyMode(keyMode) {
+  releaseAllKeys()
   updateStore({ keyMode })
 }
 
@@ -546,21 +642,111 @@ function shiftOctave(delta) {
   })
 }
 
+// СЕКВЕНСОР НОТ
+
+function setSequencerMode(sequencerMode) {
+  sequencerIndex = 0
+  sequencerDirection = 1
+  updateStore({ sequencerMode })
+}
+
+function setSequencerRate(sequencerRate) {
+  updateStore({ sequencerRate })
+}
+
+// Ноты для секвенсора: зажатые клавиши, а если ничего не зажато —
+// аккорд в две октавы. Случайный режим гуляет по пентатонике
+function sequencerPool(chord) {
+  if (heldKeys.size) {
+    return Array.from(heldKeys.values())
+      .map((key) => key.played)
+      .sort((a, b) => Tone.Frequency(a).toMidi() - Tone.Frequency(b).toMidi())
+  }
+  const { octave } = getStore()
+  return [12, 24].flatMap((shift) =>
+    chord.notes.map((note) =>
+      Tone.Frequency(note)
+        .transpose(shift + 12 * octave)
+        .toNote()
+    )
+  )
+}
+
+function nextSequencerNote(mode, pool) {
+  const last = pool.length - 1
+
+  if (mode === 'random') {
+    // Случайная прогулка: чаще соседние ноты, иногда пауза
+    if (Math.random() < 0.18) return null
+    sequencerIndex = clamp(
+      sequencerIndex + Math.round((Math.random() - 0.5) * 4),
+      0,
+      last
+    )
+    return pool[sequencerIndex]
+  }
+
+  if (mode === 'up') sequencerIndex = (sequencerIndex + 1) % pool.length
+  if (mode === 'down')
+    sequencerIndex = (sequencerIndex - 1 + pool.length) % pool.length
+  if (mode === 'updown') {
+    if (sequencerIndex >= last) sequencerDirection = -1
+    if (sequencerIndex <= 0) sequencerDirection = 1
+    sequencerIndex = clamp(sequencerIndex + sequencerDirection, 0, last)
+  }
+  return pool[Math.min(sequencerIndex, last)]
+}
+
+function playSequencer(time, step, chord, s16Duration) {
+  const { sequencerMode, sequencerRate, octave } = getStore()
+  if (sequencerMode === 'off' || step % sequencerRate !== 0) return
+  if (!getVoice('lead').on) return
+
+  const pool =
+    sequencerMode === 'random' && !heldKeys.size
+      ? pentatonic.map(({ note }) =>
+          Tone.Frequency(note)
+            .transpose(12 * octave)
+            .toNote()
+        )
+      : sequencerPool(chord)
+  const note = nextSequencerNote(sequencerMode, pool)
+  if (!note) return
+
+  audio.synths.lead.triggerAttackRelease(
+    note,
+    s16Duration * sequencerRate * 0.8,
+    time,
+    0.7
+  )
+  draw(() => {
+    noteLight()
+    emit('flash', 'lead')
+  }, time)
+}
+
 // ЗАПИСЬ
 
 function recordTicks() {
   return Tone.getTransport().PPQ * 4 * RECORD_BARS
 }
 
-function recordNote(note) {
+// Нота записывается, когда её отпустили: тогда известна длина
+function recordNote(note, key) {
   const transport = Tone.getTransport()
-  // Выравниваю по шестнадцатым, чтобы запись попадала в ритм
+  const loop = recordTicks()
+  // Начало выравниваю по шестнадцатым, чтобы запись попадала в ритм
   const grid = transport.PPQ / 4
-  const ticks =
-    (Math.round((transport.ticks % recordTicks()) / grid) * grid) %
-    recordTicks()
+  const ticks = (Math.round((key.recordTicks % loop) / grid) * grid) % loop
+  let length = transport.ticks - key.recordTicks
+  if (length < 0) length += loop
 
-  recordedNotes.push({ ticks, key: note, play: shiftNote(note) })
+  recordedNotes.push({
+    ticks,
+    length: Math.max(grid / 2, Math.min(loop, length)),
+    key: note,
+    play: key.played
+  })
   updateStore({ recordedCount: recordedNotes.length })
 }
 
@@ -574,7 +760,12 @@ function buildRecordedPart() {
   recordedPart = new Tone.Part(
     (time, note) => {
       if (!getVoice('lead').on) return
-      audio.synths.lead.triggerAttackRelease(note.play, '4n', time, 0.7)
+      audio.synths.lead.triggerAttackRelease(
+        note.play,
+        Tone.Ticks(note.length).toSeconds(),
+        time,
+        0.7
+      )
       draw(() => {
         noteLight()
         emit('key', note.key)
@@ -604,21 +795,34 @@ function clearRecording() {
 
 // ПАНЕЛЬ СИНТЕЗАТОРА
 
+// Выбрала звук на панели — клавиши играют им
 function setEditing(editing) {
+  releaseAllKeys()
   updateStore({ editing })
+  if (audio) audio.synths.lead.setPatch(getPatchStore()[editing])
+}
+
+// Звук «Пэд» на панели — это и пэд в круге, и клавиши: обновляем всех
+function applyPatch(patch) {
+  if (!audio) return
+  Object.values(audio.synths).forEach((synth) => {
+    if (synth.patch === patch) synth.apply()
+  })
 }
 
 function setPatchParam(key, value) {
   const { editing, patchVersion } = getStore()
-  getPatchStore()[editing][key] = value
-  if (audio) audio.synths[editing].apply()
+  const patch = getPatchStore()[editing]
+  patch[key] = value
+  applyPatch(patch)
   updateStore({ patchVersion: patchVersion + 1 })
 }
 
 function resetPatch() {
   const { editing, patchVersion } = getStore()
-  Object.assign(getPatchStore()[editing], structuredClone(patches[editing]))
-  if (audio) audio.synths[editing].apply()
+  const patch = getPatchStore()[editing]
+  Object.assign(patch, structuredClone(patches[editing]))
+  applyPatch(patch)
   updateStore({ patchVersion: patchVersion + 1 })
 }
 
@@ -656,11 +860,19 @@ export {
   toggleDrumStep,
   changeDrumCount,
   shuffleArp,
-  playNote,
+  noteOn,
+  noteOff,
+  releaseAllKeys,
+  getHeat,
   setKeyMode,
   shiftOctave,
+  setSequencerMode,
+  setSequencerRate,
   toggleRecording,
   clearRecording,
+  toggleEffect,
+  setEffectParam,
+  toggleClean,
   setEditing,
   setPatchParam,
   resetPatch,

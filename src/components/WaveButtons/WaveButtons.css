@@ -1,11 +1,12 @@
 .WaveButtons {
   display: flex;
-  gap: 4px;
+  gap: 3px;
+  flex-wrap: wrap;
 }
 
 .WaveButtons button {
-  width: 34px;
-  height: 30px;
+  width: 30px;
+  height: 28px;
   border: 1px solid var(--line);
   border-radius: 8px;
   display: grid;

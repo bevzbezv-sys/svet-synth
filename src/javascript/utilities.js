@@ -33,21 +33,32 @@ function volume(value, low, high) {
 
 // Ручка живёт в шкале 0–1, параметр звука — в своих единицах.
 // exp — для частот и времени, semi — для полутонов
+// Ручка живёт в шкале 0–1, параметр звука — в своих единицах.
+// exp и hz — для частот и времени (тонкая настройка внизу шкалы),
+// semi — целые шаги (полутоны, биты), db — децибелы
 function toNorm(value, low, high, scale) {
-  if (scale === 'exp') return Math.log(value / low) / Math.log(high / low)
+  if (scale === 'exp' || scale === 'hz') {
+    return Math.log(value / low) / Math.log(high / low)
+  }
   return (value - low) / (high - low)
 }
 
 function fromNorm(norm, low, high, scale) {
-  if (scale === 'exp') return low * Math.pow(high / low, norm)
+  if (scale === 'exp' || scale === 'hz') return low * Math.pow(high / low, norm)
   if (scale === 'semi') return Math.round(low + norm * (high - low))
   return low + norm * (high - low)
 }
 
 function formatParam(value, key, scale) {
-  if (scale === 'semi') return (value > 0 ? '+' : '') + value
-  if (key === 'cutoff') return Math.round(value) + ' Гц'
-  if (key === 'lfoRate') return value.toFixed(1) + ' Гц'
+  if (scale === 'semi') {
+    if (key === 'bits') return value + ' бит'
+    return (value > 0 ? '+' : '') + value
+  }
+  if (scale === 'hz') {
+    if (value >= 1000) return (value / 1000).toFixed(1) + ' кГц'
+    return (value < 20 ? value.toFixed(1) : Math.round(value)) + ' Гц'
+  }
+  if (scale === 'db') return (value > 0 ? '+' : '') + value.toFixed(1) + ' дБ'
   if (scale === 'exp') {
     return value < 1
       ? Math.round(value * 1000) + ' мс'

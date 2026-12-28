@@ -1,4 +1,4 @@
-import { BPM, lights, voices, drumPattern, patches } from './tunes.js'
+import { BPM, lights, voices, drumPattern, patches, effects } from './tunes.js'
 
 // Состояние инструмента: что видно в интерфейсе. Меняется только через
 // updateStore, после чего интерфейс перерисовывается
@@ -23,8 +23,14 @@ let store = {
   octave: 0,
   recording: false,
   recordedCount: 0,
+  sequencerMode: 'off',
+  sequencerRate: 2,
   editing: 'lead',
-  patchVersion: 0
+  patchVersion: 0,
+  effects: Object.fromEntries(
+    effects.map((effect) => [effect.id, { ...effect.value }])
+  ),
+  clean: false
 }
 
 // Патчи синтезаторов меняются на месте: на них ссылаются голоса синтезатора
@@ -40,7 +46,9 @@ const env = {
   high: 0,
   flash: 0,
   heart: 0,
-  note: 0
+  note: 0,
+  // Накал зажатой ноты: копится, пока держишь клавишу
+  heat: 0
 }
 
 const listeners = new Set()

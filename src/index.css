@@ -19,3 +19,5 @@
 @import 'components/WaveButtons/WaveButtons.css';
 @import 'components/SynthKnob/SynthKnob.css';
 @import 'components/SynthPanel/SynthPanel.css';
+@import 'components/EffectsPanel/EffectsPanel.css';
+@import 'components/NoteSequencer/NoteSequencer.css';

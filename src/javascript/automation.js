@@ -70,7 +70,7 @@ const decay = {
 }
 
 function decayEnvelopes(dt) {
-  Object.keys(env).forEach((key) => {
+  Object.keys(decay).forEach((key) => {
     env[key] *= Math.exp(-dt * (decay[key] || 5))
   })
 }
