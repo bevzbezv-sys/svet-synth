@@ -192,7 +192,7 @@ const rings = [
 const samples = {
   baseUrl: 'samples/drums/',
   kit: {
-    kick: 'kick_v2.wav',
+    kick: 'kick_soft.wav',
     snare: 'snare_v2.wav',
     hat: 'hat_v2.wav',
     hatGhost: 'hat_v2.wav',

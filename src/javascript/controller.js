@@ -158,6 +158,10 @@ async function buildAudio() {
   const kit = new Tone.Players(samples.kit, {
     baseUrl: samples.baseUrl
   }).connect(drive)
+  // Бочка идёт мимо зала и перегруза: в зале она гудит и «гремит»,
+  // а сухая — короткий плотный удар
+  kit.player('kick').disconnect()
+  kit.player('kick').connect(channels.drums)
 
   // Удары «сердца» точки: отдельная тихая бочка, не зависит от секвенсора
   const heart = new Tone.Player({
@@ -351,7 +355,7 @@ function applyLights() {
   // Импульс — резкость, а не громкость: сколько барабанов, решает фейдер.
   // Ручка добавляет удару жёсткости (перегруз) и чуть выводит атаку вперёд
   const edge = (low, high) => low + (high - low) * punch
-  ramp(player('kick').volume, edge(-13, -7.5))
+  ramp(player('kick').volume, edge(-14, -9))
   ramp(player('snare').volume, edge(-11.5, -6.5))
   ramp(player('hat').volume, edge(-18, -13))
   ramp(player('hatGhost').volume, edge(-30, -25))
