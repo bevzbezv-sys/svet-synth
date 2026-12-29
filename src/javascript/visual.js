@@ -23,6 +23,18 @@ let gl = null
 let canvas = null
 let points, feedback, post
 let gridBuffer, quadBuffer, gridSize
+
+// Качество картинки подстраивается под компьютер: если кадры идут медленно
+// (например, выключено аппаратное ускорение), свет рисуется проще —
+// меньше точек и меньше разрешение, чтобы не тормозили звук и ручки
+const QUALITY = [
+  { dpr: 1.5, scene: 1, grid: 1 },
+  { dpr: 1, scene: 0.85, grid: 1 },
+  { dpr: 0.8, scene: 0.7, grid: 0.75 },
+  { dpr: 0.6, scene: 0.55, grid: 0.55 }
+]
+let quality = 0
+const pace = { time: 0, frames: 0 }
 let scene, feedbackA, feedbackB
 let width = 0
 let height = 0
@@ -128,7 +140,7 @@ function setupTarget(target, w, h) {
 // Размер холста: визуал занимает место над панелью
 function resizeVisual() {
   if (!gl) return
-  const dpr = Math.min(devicePixelRatio || 1, 1.5)
+  const dpr = Math.min(devicePixelRatio || 1, QUALITY[quality].dpr)
   const w = canvas.clientWidth
   const h = canvas.clientHeight
   if (!w || !h) return
@@ -140,7 +152,7 @@ function resizeVisual() {
   canvas.width = width
   canvas.height = height
   // Облако считается в меньшем разрешении: так быстрее, а свет и так мягкий
-  const scale = w < 700 ? 0.6 : 0.75
+  const scale = (w < 700 ? 0.6 : 0.75) * QUALITY[quality].scene
   sceneWidth = Math.max(1, Math.floor(width * scale))
   sceneHeight = Math.max(1, Math.floor(height * scale))
   setupTarget(scene, sceneWidth, sceneHeight)
@@ -161,17 +173,7 @@ function startVisual(element) {
   feedback = program(quadVert, fbFrag, 'a')
   post = program(quadVert, postFrag, 'a')
 
-  gridSize = innerWidth < 700 ? 200 : 300
-  const grid = new Float32Array(gridSize * gridSize * 2)
-  for (let y = 0, k = 0; y < gridSize; y++) {
-    for (let x = 0; x < gridSize; x++) {
-      grid[k++] = x / (gridSize - 1)
-      grid[k++] = y / (gridSize - 1)
-    }
-  }
-  gridBuffer = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, gridBuffer)
-  gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW)
+  buildGrid()
   quadBuffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer)
   gl.bufferData(
@@ -189,6 +191,41 @@ function startVisual(element) {
   last = performance.now()
   start = last
   requestAnimationFrame(frame)
+}
+
+// Сетка точек облака; при низком качестве точек меньше
+function buildGrid() {
+  const base = innerWidth < 700 ? 200 : 300
+  gridSize = Math.round(base * QUALITY[quality].grid)
+  const grid = new Float32Array(gridSize * gridSize * 2)
+  for (let y = 0, k = 0; y < gridSize; y++) {
+    for (let x = 0; x < gridSize; x++) {
+      grid[k++] = x / (gridSize - 1)
+      grid[k++] = y / (gridSize - 1)
+    }
+  }
+  if (!gridBuffer) gridBuffer = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, gridBuffer)
+  gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW)
+}
+
+// Следим за скоростью кадров: две секунды подряд медленнее ~40 кадров
+// в секунду — снижаем качество на ступень (обратно не поднимаем,
+// чтобы картинка не прыгала туда-сюда)
+function watchPace(raw) {
+  if (document.hidden || raw <= 0) return
+  pace.time += Math.min(raw, 2)
+  pace.frames++
+  if (pace.time < 2) return
+  const average = pace.time / pace.frames
+  pace.time = 0
+  pace.frames = 0
+  if (average > 1 / 40 && quality < QUALITY.length - 1) {
+    quality++
+    buildGrid()
+    canvas.width = 0
+    resizeVisual()
+  }
 }
 
 // МАТРИЦЫ КАМЕРЫ
@@ -385,7 +422,9 @@ function updateListening(dt) {
 // КАДР
 
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000)
+  const raw = (now - last) / 1000
+  const dt = Math.min(0.05, raw)
+  watchPace(raw)
   last = now
   const t = (now - start) / 1000
   const { started, playing, lights } = getStore()
@@ -642,4 +681,8 @@ function drawScreen(target, lights, twins, t) {
   gl.drawArrays(gl.TRIANGLES, 0, 3)
 }
 
-export { startVisual, resizeVisual }
+export { startVisual, resizeVisual, getQuality }
+
+function getQuality() {
+  return quality
+}
