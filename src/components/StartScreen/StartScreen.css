@@ -44,16 +44,22 @@
     border-color 0.3s;
 }
 
-.StartScreen button::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.8);
-}
-
 .StartScreen button:hover {
   background: rgba(255, 255, 255, 0.1);
   border-color: #fff;
+}
+
+/* Каждое предложение — с новой строки, на широком экране — целиком */
+.StartScreen p span {
+  display: block;
+}
+
+@media (min-width: 760px) {
+  .StartScreen p {
+    max-width: none;
+  }
+
+  .StartScreen p span {
+    white-space: nowrap;
+  }
 }

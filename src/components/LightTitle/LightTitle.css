@@ -1,6 +1,6 @@
 /* Название из света: холст шире букв, чтобы лучам было куда тянуться */
 .LightTitle {
-  margin: -40px auto 6px;
+  margin: -20px auto 0;
   width: min(92vw, 720px);
 }
 

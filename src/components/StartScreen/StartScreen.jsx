@@ -8,7 +8,7 @@ export default class StartScreen extends PureComponent {
     const { loading, loadError } = this.props
     if (loadError) return 'Звуки не загрузились — обнови страницу'
     if (loading) return 'Загружаю звуки…'
-    return 'Войти'
+    return 'Прикоснуться к свету'
   }
 
   render() {
@@ -19,8 +19,11 @@ export default class StartScreen extends PureComponent {
         <div>
           <LightTitle text="Свет" paused={started} />
           <p>
-            Из ничего рождается свет, а вместе с ним — звук. Твоё прикосновение
-            даёт свету жизнь, а музыке — возможность прорваться из пустоты.
+            <span>Из ничего рождается свет, а вместе с ним — звук.</span>{' '}
+            <span>
+              Твоё прикосновение даёт свету жизнь, а музыке — возможность
+              прорваться из пустоты.
+            </span>
           </p>
           <button onClick={handleEnter}>{this.buttonText()}</button>
         </div>

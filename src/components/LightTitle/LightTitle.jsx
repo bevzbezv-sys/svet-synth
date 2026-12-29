@@ -2,9 +2,9 @@ import React, { PureComponent } from 'react'
 
 // Название из света. Буквы проходят ту же обработку, что и облако в сети
 // TouchDesigner: level — разгораются из темноты (по краю бежит блик);
-// radialBlur — лучи от источника под буквами уходят вверх, красный длиннее;
-// rgbaDelay — каналы лучей чуть сдвинуты, отсюда цветная кайма;
-// gamma 1.26. Потом буквы спокойно дышат. Иллюминация здесь не рисуется
+// radialBlur — свет расходится от контура букв во все стороны, красный
+// длиннее; rgbaDelay — каналы чуть сдвинуты, отсюда цветная кайма;
+// gamma 1.26. Потом лучи гаснут и медленно нарастают снова
 const vertex = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 
 const fragment = `precision highp float;
@@ -24,27 +24,30 @@ void main(){
  // level: буквы разгораются из темноты, потом мягко дышат
  float fill=smoothstep(1.,3.5,t);
  float breath=.5+.5*sin(t*.8);
- // radialBlur от источника под буквами: лучи уходят вверх,
- // красный тянется дальше, синий короче (как в сети TD)
- vec2 c=vec2(.5,1.9);vec2 d=uv-c;
- float len=.13+.04*breath;
+ // radialBlur по всему контуру: свет расходится от каждой буквы во все
+ // стороны; красный тянется дальше, синий короче (rgbaDelay — кайма)
+ float spin=t*.05;
+ float len=(.1+.03*breath)*uRes.y;
  vec3 acc=vec3(0.);float ws=0.;
- for(int i=0;i<36;i++){float k=float(i)/36.;float w=exp(-k*2.2);
-  // лучи — мягкие столбы света: чем дальше от букв, тем шире размыты
-  vec2 side=vec2(.035*k+.004,0.);
-  vec2 pr=c+d*(1.-k*len*1.15);vec2 pg=c+d*(1.-k*len);vec2 pb=c+d*(1.-k*len*.82);
-  // rgbaDelay: каналы чуть сдвинуты — цветная кайма лучей
-  acc.r+=(tex(pr+side)+tex(pr)+tex(pr-side))/3.*w;
-  acc.g+=(tex(pg+side)+tex(pg)+tex(pg-side))/3.*w;
-  acc.b+=(tex(pb+side)+tex(pb)+tex(pb-side))/3.*w;ws+=w;}
- acc/=ws;
- float rays=smoothstep(2.,4.,t)*(1.-.55*smoothstep(5.5,8.,t))+.12*breath*smoothstep(6.,9.,t);
+ for(int a=0;a<8;a++){
+  float ang=float(a)*.7854+spin;
+  vec2 dir=vec2(cos(ang),sin(ang))/uRes;
+  for(int i=1;i<8;i++){float k=float(i)/7.;float w=exp(-k*2.6);
+   vec2 off=dir*k*len;
+   acc.r+=tex(uv-off*1.18)*w;
+   acc.g+=tex(uv-off)*w;
+   acc.b+=tex(uv-off*.82)*w;ws+=w;}}
+ acc/=ws*.22;
+ // лучи: вступление, потом гаснут и медленно-медленно нарастают снова
+ float intro=smoothstep(2.,4.,t)*(1.-.6*smoothstep(5.,8.,t));
+ float wave=.5-.5*cos(6.2832*max(t-8.,0.)/11.);
+ float rays=t<8.?intro:.4+.55*wave*wave;
  vec3 col=vec3(letters)*(.05+.9*fill*(.9+.1*breath));
  // блик по краю — с цветной каймой, как в призме
- float er=clamp(length(vec2(tex(uv+vec2(px.x*2.,0.))-tex(uv-vec2(px.x*0.,0.)),gy))*1.6,0.,1.);
- float eb=clamp(length(vec2(tex(uv+vec2(px.x*0.,0.))-tex(uv-vec2(px.x*2.,0.)),gy))*1.6,0.,1.);
+ float er=clamp(length(vec2(tex(uv+vec2(px.x*2.,0.))-tex(uv),gy))*1.6,0.,1.);
+ float eb=clamp(length(vec2(tex(uv)-tex(uv-vec2(px.x*2.,0.)),gy))*1.6,0.,1.);
  col+=vec3(er*1.1,edge,eb*1.2)*band*(1.5-fill)*1.6;
- col+=max(acc-vec3(letters)*.5,0.)*rays*1.3*vec3(.95,.9,1.12);
+ col+=max(acc-vec3(letters)*.8,0.)*rays*.55*vec3(.95,.9,1.12);
  col=pow(max(col,0.),vec3(1./1.26));
  col=1.-exp(-col*1.7);
  gl_FragColor=vec4(col,1.);
@@ -107,7 +110,8 @@ export default class LightTitle extends PureComponent {
   draw() {
     const { gl } = this
     const canvas = this.canvas.current
-    const dpr = Math.min(devicePixelRatio || 1, 2)
+    // лучей много — холст считается чуть мельче, свет и так мягкий
+    const dpr = Math.min(devicePixelRatio || 1, 1.25)
     const width = Math.round(canvas.clientWidth * dpr)
     const height = Math.round(canvas.clientHeight * dpr)
     if (!width || !height) return
@@ -119,15 +123,25 @@ export default class LightTitle extends PureComponent {
     text.height = height
     const ctx = text.getContext('2d')
     const family = getComputedStyle(canvas).fontFamily
-    const size = Math.min(height * 0.46, width * 0.26)
+    const size = Math.min(height * 0.5, width * 0.22)
     ctx.fillStyle = '#000'
     ctx.fillRect(0, 0, width, height)
     ctx.fillStyle = '#fff'
     ctx.font = '800 ' + size + 'px ' + family
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    // буквы ниже середины: сверху место для лучей
-    ctx.fillText(this.props.text, width / 2, height * 0.64)
+    // Буквы чуть разрежены, чтобы свет от соседних не сливался
+    const letters = Array.from(this.props.text)
+    const gap = size * 0.06
+    const widths = letters.map((letter) => ctx.measureText(letter).width)
+    const total =
+      widths.reduce((sum, w) => sum + w, 0) + gap * (letters.length - 1)
+    ctx.textAlign = 'left'
+    let x = (width - total) / 2
+    letters.forEach((letter, i) => {
+      ctx.fillText(letter, x, height / 2)
+      x += widths[i] + gap
+    })
 
     gl.bindTexture(gl.TEXTURE_2D, this.texture)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, text)
