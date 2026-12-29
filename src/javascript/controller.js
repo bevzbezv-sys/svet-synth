@@ -800,8 +800,11 @@ function drumTick(time) {
     }, time)
   }
 
-  // Тихие шестнадцатые между хэтами, во «Вспышке» — дробь в конце такта
-  const roll = part.voices.includes('fast') && step === 14 && bar % 2 === 1
+  // Тихие шестнадцатые между хэтами, во «Вспышке» — дробь в конце такта.
+  // Пустое кольцо хэта — тишина: ни тихих хэтов, ни дроби
+  const hats = pattern.hat.some(Boolean)
+  const roll =
+    hats && part.voices.includes('fast') && step === 14 && bar % 2 === 1
 
   if (roll) {
     for (let i = 0; i < 4; i++) player('hatGhost').start(time + i * s32Duration)
@@ -813,7 +816,7 @@ function drumTick(time) {
     draw(() => {
       env.high = Math.max(env.high, 0.7)
     }, time)
-  } else if (step % 2 === 1) {
+  } else if (hats && step % 2 === 1) {
     player('hatGhost').start(time)
     draw(() => {
       env.high = Math.max(env.high, 0.3)
