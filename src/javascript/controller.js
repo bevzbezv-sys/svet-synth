@@ -1015,10 +1015,8 @@ function recordTicks() {
 // Каким каналом и каким светом звучит дорожка — как партия того же звука
 const trackRoutes = {
   lead: 'lead',
-  fat: 'bass',
   bass: 'bass',
   pad: 'pad',
-  lush: 'pad',
   arp: 'arp'
 }
 

@@ -247,27 +247,22 @@ const basePatch = {
 
 // prettier-ignore
 const patches = {
-  bass: { ...basePatch, aWave: 'triangle', bWave: 'triangle', bSemi: -12, mixA: 0.9, mixB: 0.7, cutoff: 240, res: 0.1, fEnv: 0.25, fA: 0.01, fD: 0.35, fS: 0.3, fR: 0.3, aA: 0.01, aD: 0.2, aS: 1, aR: 0.25, glide: 0.02, vol: -6 },
   pad: { ...basePatch, bFine: 0.25, mixA: 0.7, mixB: 0.7, mixNoise: 0.03, cutoff: 520, res: 0.25, fEnv: 0.45, fA: 1, fD: 1.5, fS: 0.5, fR: 1.5, aA: 0.6, aD: 1, aS: 0.85, aR: 1.8, lfoRate: 0.25, lfoToFilter: true, lfoFilter: 0.25, vol: -11 },
   // Звон: Накал без разгона — B сразу раскачивает A, получается колокольчик
   arp: { ...basePatch, aWave: 'triangle', bWave: 'triangle', bSemi: 19, mixA: 1, mixB: 0, cutoff: 2600, res: 0.15, fEnv: 0.3, fA: 0.001, fD: 0.4, fS: 0, fR: 0.5, aA: 0.001, aD: 0.9, aS: 0, aR: 0.8, lfoRate: 5, heat: 0.18, heatTime: 0.005, vol: -7 },
   // Мелодия: долгая нота разгорается за пару секунд
   lead: { ...basePatch, bWave: 'square', bSemi: 12, bFine: 0.1, mixA: 0.8, mixB: 0.3, cutoff: 1100, res: 0.35, fEnv: 0.45, fA: 0.005, fD: 0.45, fS: 0.35, fR: 0.5, aA: 0.01, aD: 0.3, aS: 0.7, aR: 0.6, lfoRate: 5.5, lfoToPitch: true, lfoPitch: 0.12, heat: 0.4, heatTime: 2.5, glide: 0.06, vol: -9 },
-  // Мрак: два пилообразных на октаву, острый фильтр, перегруз — плотный бас-лид
-  fat: { ...basePatch, bSemi: -12, bFine: 0.15, mixA: 0.9, mixB: 0.8, drive: 0.35, cutoff: 380, res: 0.45, filterMode: 'sharp', fEnv: 0.6, fA: 0.005, fD: 0.5, fS: 0.35, fR: 0.3, aA: 0.005, aD: 0.4, aS: 0.85, aR: 0.25, glide: 0.04, vol: -9 },
-  // Гало: пила и узкий квадрат с расстройкой, мягкий фильтр медленно дышит
-  lush: { ...basePatch, bWave: 'square', bPw: 0.3, bFine: 0.45, mixA: 0.7, mixB: 0.6, cutoff: 1400, res: 0.15, fEnv: 0.35, fA: 0.15, fD: 1.2, fS: 0.55, fR: 1.2, aA: 0.25, aD: 1, aS: 0.8, aR: 1.6, lfoRate: 0.4, lfoToFilter: true, lfoFilter: 0.15, heat: 0.15, heatTime: 3, vol: -12 }
+  // Бас («Мрак»): два пилообразных на октаву, острый фильтр, перегруз — тёмный плотный бас
+  bass: { ...basePatch, bSemi: -12, bFine: 0.15, mixA: 0.9, mixB: 0.8, drive: 0.35, cutoff: 380, res: 0.45, filterMode: 'sharp', fEnv: 0.6, fA: 0.005, fD: 0.5, fS: 0.35, fR: 0.3, aA: 0.005, aD: 0.4, aS: 0.85, aR: 0.25, glide: 0.04, vol: -9 }
 }
 
-// Звуки, которыми играют клавиши. Первые четыре — голоса группы:
+// Звуки, которыми играют клавиши, — голоса группы:
 // крутишь звук, и он меняется и на клавишах, и в круге
 const presetNames = {
   lead: 'Мелодия',
   pad: 'Пэд',
-  bass: 'Бас',
-  arp: 'Звон',
-  fat: 'Мрак',
-  lush: 'Гало'
+  bass: 'Мрак',
+  arp: 'Звон'
 }
 
 // Панель синтезатора: ручка — [ключ патча, подпись, от, до, шкала].
