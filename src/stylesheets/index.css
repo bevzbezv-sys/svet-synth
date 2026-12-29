@@ -405,8 +405,11 @@
     height: 100%;
   }
 
+  /* Запись, авто-ноты, лад — по высоте содержимого; клавиши забирают
+     всё оставшееся место, чтобы посередине не было пустоты */
   .block.melody {
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    align-content: start;
   }
 
   .NoteKeys {

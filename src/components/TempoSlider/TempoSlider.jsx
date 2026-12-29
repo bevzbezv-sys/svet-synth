@@ -29,9 +29,12 @@ export default class TempoSlider extends PureComponent {
             onKeyDown={(e) => e.stopPropagation()}
           />
           <b>{bpm}</b>
-          <button aria-label={'Вернуть темп ' + BPM} onClick={handleReset}>
-            {BPM}
-          </button>
+          {/* Кнопка возврата видна, только когда темп поменяли */}
+          {bpm !== BPM && (
+            <button aria-label={'Вернуть темп ' + BPM} onClick={handleReset}>
+              ↺ {BPM}
+            </button>
+          )}
         </div>
         <p className="hint explain">
           барабаны вдвое быстрее — {bpm * 2}
