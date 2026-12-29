@@ -86,7 +86,6 @@ export default class Container extends PureComponent {
   // работает в любой раскладке
   handleKeyDown = (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey) return
-    if (e.target.closest && e.target.closest('.Knob, .Fader')) return
 
     const { keyMode } = getStore()
     const { actions } = this.props
