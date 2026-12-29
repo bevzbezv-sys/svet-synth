@@ -93,7 +93,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 c=vec2(.5);vec2 d=uv-c;
 // яркость (brightness от mid, gamma 1.26), вспышка и точка в центре
 const postFrag = `precision highp float;
 uniform sampler2D uTex;uniform vec2 uRes;uniform float uBright,uFlash,uDot,uTime;
-uniform float uPixel,uGrain,uWarm,uTear,uDouble,uPhase,uPhaseRate,uDepth;
+uniform float uPixel,uGrain,uWarm,uTear,uDouble,uPhase,uPhaseRate,uDepth,uGlow;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec3 look(vec2 uv){
  // хорус: облако двоится и чуть расходится
@@ -128,7 +128,9 @@ void main(){
  float r=(.0055+.003*max(0.,uDot-.5))*uRes.y;
  float dd=length(gl_FragCoord.xy-.5*uRes);
  col+=vec3(smoothstep(r,r*.55,dd)+.35*exp(-dd*dd/(r*r*9.)))*uDot;
- gl_FragColor=vec4(col,1.);
+ // яркость фона (кнопка «Яркость») — в самом конце, после всех пересветов,
+ // иначе в ярких местах её не видно
+ gl_FragColor=vec4(col*uGlow,1.);
 }`
 
 export { pointsVert, pointsFrag, quadVert, fbFrag, postFrag }

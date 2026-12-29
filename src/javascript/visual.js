@@ -677,7 +677,8 @@ function drawScreen(target, lights, twins, t) {
     shimmer(t)
   // Яркость фона (кнопка на свету) приглушает только картинку
   const glow = getStore().glow || 1
-  gl.uniform1f(post.u.uBright, level * bright * twins.flicker * glow)
+  gl.uniform1f(post.u.uBright, level * bright * twins.flicker)
+  gl.uniform1f(post.u.uGlow, glow)
   gl.uniform1f(post.u.uTime, t)
   gl.uniform1f(post.u.uDepth, DEPTH)
   gl.uniform1f(post.u.uPixel, twins.pixel)
@@ -687,7 +688,7 @@ function drawScreen(target, lights, twins, t) {
   gl.uniform1f(post.u.uDouble, twins.double)
   gl.uniform1f(post.u.uPhase, twins.phase)
   gl.uniform1f(post.u.uPhaseRate, twins.phaseRate)
-  gl.uniform1f(post.u.uFlash, env.flash * 0.2 * bright * glow)
+  gl.uniform1f(post.u.uFlash, env.flash * 0.2 * bright)
   gl.uniform1f(post.u.uDot, vis.dot * Math.min(1, 0.25 + bright))
   gl.drawArrays(gl.TRIANGLES, 0, 3)
 }

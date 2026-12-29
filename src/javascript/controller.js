@@ -446,7 +446,7 @@ function setStep(row, step, value) {
 
 // Свет: «играть» — касание играет ноту, «сочинять» — ставит ноты на круг
 // Яркость фона: только картинка, звук не меняется
-const GLOW_LEVELS = [1, 0.6, 0.3]
+const GLOW_LEVELS = [1, 0.55, 0.25]
 
 function cycleGlow() {
   const index = GLOW_LEVELS.indexOf(getStore().glow)

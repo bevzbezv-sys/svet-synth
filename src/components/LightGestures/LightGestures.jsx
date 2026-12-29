@@ -367,7 +367,7 @@ export default class LightGestures extends PureComponent {
             title="Яркость картинки света, звук не меняется"
           >
             Яркость
-            {[1, 0.6, 0.3].map((level) => (
+            {[1, 0.55, 0.25].map((level) => (
               <i key={level} className={this.props.glow >= level ? 'on' : ''} />
             ))}
           </button>
