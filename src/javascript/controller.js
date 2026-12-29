@@ -37,6 +37,8 @@ import {
 // Узлы звука после входа: каналы, синтезаторы, барабаны, эффекты
 let audio = null
 let analyser = null
+// Свет слушает партии до общего компрессора — подтягиваем до той же громкости
+const LISTEN_GAIN = 2.5
 
 // Звон держится на фа-диез (она есть во всех четырёх аккордах);
 // вторую ноту над ней перемешивает кнопка «Перемешать звон»
@@ -89,10 +91,11 @@ async function buildAudio() {
   }).connect(new Tone.Gain(1.7).connect(limiter))
   Tone.getDestination().volume.value = -2
 
-  // Анализ звука, как audioAnalysis в TouchDesigner
+  // Анализ звука, как audioAnalysis в TouchDesigner. Свет слушает все
+  // партии, кроме пэда: пэд отвечает за плотность вуали, а не за яркость
   analyser = new Tone.Analyser('fft', 2048)
   analyser.smoothing = 0
-  limiter.connect(analyser)
+  const listen = new Tone.Gain(LISTEN_GAIN).connect(analyser)
 
   const channels = {}
   getStore().voices.forEach((voice) => {
@@ -120,6 +123,10 @@ async function buildAudio() {
       id === 'arp' || id === 'lead' ? echo : space
     )
     channels[id].connect(sends[id])
+  })
+
+  Object.keys(channels).forEach((id) => {
+    if (id !== 'pad') channels[id].connect(listen)
   })
 
   // Sidechain: пэд и бас проседают на каждой бочке

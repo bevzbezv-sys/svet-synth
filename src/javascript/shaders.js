@@ -31,16 +31,18 @@ float snoise(vec3 v){
 
 const pointsVert = `precision highp float;
 attribute vec2 aUV;
-uniform mat4 uMVP;uniform float uZ,uGrow,uPx,uScaleZ,uSpread,uWave;
+uniform mat4 uMVP;uniform float uZ,uGrow,uPx,uScaleZ,uSpread,uWave,uDensity;
 varying float vS;
 ${NOISE}
 void main(){
  // волны: часть трека задаёт крупность
- vec2 q=(aUV-.5)*mix(1.,1.3,uWave);
+ // плотность (пэд): больше складок и слоёв ткани
+ vec2 q=(aUV-.5)*mix(1.,1.3,uWave)*(.7+1.1*uDensity);
  vec3 p=vec3(snoise(vec3(q,uZ)),snoise(vec3(q+vec2(17.3,3.1),uZ)),snoise(vec3(q+vec2(41.7,9.2),uZ)));
  p*=mix(.62,.95,uWave);
- p+=mix(.1,.2,uWave)*vec3(snoise(vec3(q*2.4,uZ*1.3+5.)),snoise(vec3(q*2.4+11.,uZ*1.3)),snoise(vec3(q*2.4+23.,uZ*1.3)));
- p*=uGrow;
+ p+=mix(.1,.2,uWave)*(.5+1.1*uDensity)*vec3(snoise(vec3(q*2.4,uZ*1.3+5.)),snoise(vec3(q*2.4+11.,uZ*1.3)),snoise(vec3(q*2.4+23.,uZ*1.3)));
+ // складки не должны раздувать вуаль: размер — работа звона
+ p*=uGrow*(1.-.18*uDensity);
  float s=clamp(.5+.6*snoise(vec3(q*3.,uScaleZ)),0.,1.);
  p*=uSpread;
  gl_Position=uMVP*vec4(p,1.);

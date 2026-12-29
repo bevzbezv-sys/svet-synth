@@ -465,6 +465,9 @@ function drawPoints(t, lights) {
   gl.uniform1f(u.uWave, vis.wave)
   gl.uniform1f(u.uScaleZ, zScale)
   gl.uniform1f(u.uPx, sceneHeight * 0.0045)
+  // Плотность (пэд) — ткань вуали: редкая — гладкий тонкий шёлк с парой
+  // складок, плотная — тяжёлая ткань с множеством складок и слоёв
+  gl.uniform1f(u.uDensity, vis.density)
 
   const density = (300 * 300) / (gridSize * gridSize)
   const lag = Math.round(lights.prism * 6)
@@ -473,7 +476,6 @@ function drawPoints(t, lights) {
     0.011 *
     density *
     (1 + 0.45 * vis.peak) *
-    (0.55 + 0.9 * vis.density) *
     Math.min(1, vis.spread / 0.15) *
     (0.45 + 0.55 * vis.spread)
 
