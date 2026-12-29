@@ -334,12 +334,15 @@ function applyLights() {
 
   // Удар: громкость и жёсткость барабанов
   const player = (name) => audio.kit.player(name)
-  ramp(player('kick').volume, volume(punch, -26, -5))
-  ramp(player('snare').volume, volume(punch, -24, -4))
-  ramp(player('hat').volume, volume(punch, -30, -11))
-  ramp(player('hatGhost').volume, volume(punch, -42, -23))
-  ramp(player('hatOpen').volume, volume(punch, -32, -14))
-  audio.drive.distortion = punch * 0.5
+  // Импульс — резкость, а не громкость: сколько барабанов, решает фейдер.
+  // Ручка добавляет удару жёсткости (перегруз) и чуть выводит атаку вперёд
+  const edge = (low, high) => low + (high - low) * punch
+  ramp(player('kick').volume, edge(-13, -7.5))
+  ramp(player('snare').volume, edge(-11.5, -6.5))
+  ramp(player('hat').volume, edge(-18, -13))
+  ramp(player('hatGhost').volume, edge(-30, -25))
+  ramp(player('hatOpen').volume, edge(-21, -16))
+  audio.drive.distortion = punch * 0.7
 
   // Свет — общий свет: от 0 до 30% звук проявляется из тишины.
   // Автобаланс: если всё выкручено, общий уровень чуть опускается

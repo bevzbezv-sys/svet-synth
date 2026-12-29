@@ -63,7 +63,7 @@ const lights = [
     id: 'punch',
     name: 'Удар',
     optic: 'Импульс',
-    sound: 'удар барабанов · лучи длиннее и сильнее',
+    sound: 'резкость удара · вспышки короче и острее',
     value: 0.6
   },
   {
@@ -80,8 +80,8 @@ const voices = [
   {
     id: 'pad',
     name: 'Пэд',
-    optic: 'Интенсив\u00adность',
-    light: 'яркость света',
+    optic: 'Плотность',
+    light: 'плотность вуали',
     on: true,
     volume: 0.8
   },
@@ -148,7 +148,7 @@ const rings = [
   {
     id: 'pad',
     name: 'пэд',
-    optic: 'Интенсивность',
+    optic: 'Плотность',
     voice: 'pad',
     from: 56,
     to: 76,

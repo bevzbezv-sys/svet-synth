@@ -72,9 +72,14 @@ const decay = {
   burst: 0.45
 }
 
+// Импульс — резкость: чем выше, тем короче и острее вспышки от барабанов
+const sharpened = ['kick', 'snare', 'flash']
+
 function decayEnvelopes(dt) {
+  const sharp = 0.4 + getStore().lights.punch
   Object.keys(decay).forEach((key) => {
-    env[key] *= Math.exp(-dt * (decay[key] || 5))
+    const rate = (decay[key] || 5) * (sharpened.includes(key) ? sharp : 1)
+    env[key] *= Math.exp(-dt * rate)
   })
 }
 

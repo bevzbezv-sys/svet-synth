@@ -51,7 +51,9 @@ const vis = {
   // Мотор баса: держится, пока тянется нота
   bassMotor: 0,
   // Сколько звона на круге: разворачивает вуаль
-  chimes: 0
+  chimes: 0,
+  // Плотность вуали от пэда
+  density: 0.5
 }
 
 let last = 0
@@ -219,7 +221,7 @@ const moveBack = (z) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0,
 // ФОРМА ОБЛАКА
 
 // Насколько заполнен общий круг: есть ли там хоть что-то звучащее, сколько
-// нот у пэда (4 и больше — облако раскрыто полностью) и где фейдер звона:
+// плотность от пэда (нот на кольце и фейдер) и где фейдер звона:
 // внизу вуаль узкая, на середине — как сцена «Свет» в Демо,
 // на максимуме — как «Вспышка»
 function ringFill(voices) {
@@ -238,6 +240,12 @@ function ringFill(voices) {
     any: drums + tones > 0,
     pad: on('pad') ? Math.min(1, count('pad') / 4) : 0,
     // звон: если на круге есть его ноты, вуалью правит фейдер звона
+    // пэд: плотность вуали — нот на круге и громкость фейдера
+    density: on('pad')
+      ? (Math.min(1, count('pad') / 2) *
+          voices.find((v) => v.id === 'pad').volume) /
+        0.8
+      : 0,
     arp:
       on('arp') && count('arp') > 0
         ? voices.find((v) => v.id === 'arp').volume
@@ -290,6 +298,15 @@ function updateShape(dt) {
   const partSeconds = (part.to - part.from) * barSeconds
   const seconds = progress * partSeconds
   const ring = ringFill(voices)
+  // Пэд — плотность вуали: гуще или прозрачнее, яркость не трогает.
+  // В Демо пэд играет всегда, плотность ведёт его фейдер
+  const padVolume = voices.find((v) => v.id === 'pad').volume / 0.8
+  vis.density = ease(
+    vis.density,
+    mode !== 'demo' ? ring.density : padVolume * 0.5,
+    2,
+    dt
+  )
   let spread = 1
   let dot = 0
 
@@ -301,9 +318,7 @@ function updateShape(dt) {
     // свет вырос из точки; звон разворачивает его сильнее всех, пэд —
     // немного; круг пуст и ты молчишь — через пару секунд снова точка
     const fromRing =
-      playing && ring.any
-        ? Math.min(1, 0.45 + 0.2 * ring.pad + 0.55 * chimesWide)
-        : 0
+      playing && ring.any ? Math.min(1, 0.5 + 0.5 * chimesWide) : 0
     spread = Math.max(fromRing, 0.9 * vis.play)
     dot = 0.3
   } else if (part === parts[0]) {
@@ -396,7 +411,7 @@ function frame(now) {
   // Скорость волн: бочка и бас сильнее всего разгоняют течение облака,
   // как fmsd → speed в сети TouchDesigner
   const events =
-    env.kick * 2.2 * (0.5 + lights.punch) +
+    env.kick * 1.9 +
     env.snare +
     env.bass * 1.2 +
     vis.bassMotor * 1.6 +
@@ -458,6 +473,7 @@ function drawPoints(t, lights) {
     0.011 *
     density *
     (1 + 0.45 * vis.peak) *
+    (0.55 + 0.9 * vis.density) *
     Math.min(1, vis.spread / 0.15) *
     (0.45 + 0.55 * vis.spread)
 
@@ -566,7 +582,8 @@ function drawFeedback(lights, twins) {
   // ноты с клавиш дают свой луч
   const music =
     (0.05 + 1.1 * vis.mid * vis.mid) * (1 + 0.6 * vis.peak) +
-    0.7 * env.snare * lights.punch +
+    // резкая вспышка ярче, но короче — света за удар примерно столько же
+    0.7 * env.snare * (0.6 + 0.8 * lights.punch) +
     vis.peak * (0.5 + 1.6 * vis.high + 0.8 * env.snare)
   const rays =
     Math.min(1, vis.spread / 0.3) * music + 2.6 * env.note + 2.2 * env.heat

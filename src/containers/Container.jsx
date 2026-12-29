@@ -241,8 +241,10 @@ export default class Container extends PureComponent {
     const { actions } = this.props
 
     return (
-      <section className="block voices" aria-label="Партии">
-        <h3>Партии</h3>
+      <section className="block voices" aria-label="Спектр (партии)">
+        <h3>
+          <Term item={{ optic: 'Спектр', name: 'Партии' }} />
+        </h3>
         <p>
           сколько каждой партии — и в звуке, и в свете. Фейдер в ноль — партия
           молчит. Работает, пока на кольце партии есть ноты
@@ -270,8 +272,10 @@ export default class Container extends PureComponent {
     const balance = actions.getAutoBalance()
 
     return (
-      <section className="block lights" aria-label="Как звучит">
-        <h3>Как звучит</h3>
+      <section className="block lights" aria-label="Оптика (как звучит)">
+        <h3>
+          <Term item={{ optic: 'Оптика', name: 'Как звучит' }} />
+        </h3>
         <p>
           какой весь звук и весь свет сразу — что бы ни играло, хоть одна твоя
           нота
@@ -302,7 +306,7 @@ export default class Container extends PureComponent {
     return (
       <section className="block melody" aria-label="Твоя мелодия">
         <RecordControls
-          title="Твоя мелодия"
+          title={<Term item={{ optic: 'Луч', name: 'Твоя мелодия' }} />}
           recording={store.recording}
           playing={store.playing}
           recordCircle={store.recordCircle}
@@ -342,8 +346,10 @@ export default class Container extends PureComponent {
     const note = this.ringNote()
 
     return (
-      <section className="block rhythm" aria-label="Круг">
-        <h3>Круг</h3>
+      <section className="block rhythm" aria-label="Период (круг)">
+        <h3>
+          <Term item={{ optic: 'Период', name: 'Круг' }} />
+        </h3>
         <TempoSlider
           bpm={store.bpm}
           handleChange={actions.setTempo}
