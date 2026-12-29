@@ -108,7 +108,7 @@ export default class Container extends PureComponent {
     if (digit >= 1 && digit <= parts.length) actions.jumpToScene(digit - 1)
     if (code === 'KeyR') actions.shuffleArp()
     if (code === 'KeyP') this.togglePanel()
-    if (code === 'Backquote') actions.toggleLightMode()
+    if (code === 'KeyL') actions.toggleLightMode()
     if (code === 'Space') {
       e.preventDefault()
       actions.togglePlay()

@@ -37,7 +37,7 @@ export default class HelpCard extends PureComponent {
             кольцо — партия молчит.
           </li>
           <li>
-            <b>Свет играет / сочиняет</b> (кнопка на свету или Ё) — касание
+            <b>Свет играет / сочиняет</b> (кнопка на свету или L) — касание
             света играет ноту или ставит ноту на круг: направление — шаг,
             расстояние от центра — партия.
           </li>
@@ -64,12 +64,11 @@ export default class HelpCard extends PureComponent {
           </li>
         </ol>
         <p className="credits">
-          Открытый хэт — TR-808
-          Sample Set, Michael Fischer
+          Открытый хэт — TR-808 Sample Set, Michael Fischer
         </p>
         <div className="row">
           <span>
-            пробел — старт · P — панель · Ё — свет играет или сочиняет · в Демо
+            пробел — старт · P — панель · L — свет играет или сочиняет · в Демо
             1–5 — сцены
           </span>
           <button onClick={handleClose}>Понятно</button>
