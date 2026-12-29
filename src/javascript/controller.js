@@ -395,13 +395,30 @@ function resetTempo() {
 
 // РИТМ
 
-function toggleDrumStep(row, step) {
+// Шаг круга: у любой партии нота ставится и убирается одинаково
+function toggleStep(row, step) {
   const pattern = structuredClone(getStore().pattern)
   pattern[row][step] = pattern[row][step] ? 0 : 1
   updateStore({ pattern })
 }
 
-function changeDrumCount(row, delta) {
+// Ставит или убирает ноту на шаге — когда ведёшь пальцем по свету,
+// все шаги на пути получают одно и то же
+function setStep(row, step, value) {
+  const { pattern } = getStore()
+  if (pattern[row][step] === value) return
+  const next = structuredClone(pattern)
+  next[row][step] = value
+  updateStore({ pattern: next })
+}
+
+// Свет: «играть» — касание играет ноту, «сочинять» — ставит ноты на круг
+function toggleLightMode() {
+  const { lightMode } = getStore()
+  updateStore({ lightMode: lightMode === 'play' ? 'compose' : 'play' })
+}
+
+function changeStepCount(row, delta) {
   const pattern = structuredClone(getStore().pattern)
   const count = pattern[row].reduce((sum, hit) => sum + hit, 0)
   pattern[row] = euclid(clamp(count + delta, 0, 16))
@@ -421,6 +438,13 @@ function stepAt(time, division) {
   const transport = Tone.getTransport()
   const ticks = transport.getTicksAtTime(time)
   return Math.round(ticks / (transport.PPQ / division))
+}
+
+// Насколько громко голос на пульте: тише фейдер — слабее он двигает свет,
+// как в TouchDesigner, где свет слышит только то, что реально звучит
+function loudness(id) {
+  const voice = getVoice(id)
+  return voice.on ? Math.min(1.25, voice.volume / 0.8) : 0
 }
 
 // Каждая шестнадцатая: пэд, бас, звон и удары сердца
@@ -449,6 +473,12 @@ function tick(time) {
     }, time)
   }
 
+  playSequencer(time, step, chord, s16Duration)
+
+  // В свободной игре бас, пэд и звон играет общий круг (ringTick),
+  // здесь — только сцены Демо
+  if (mode !== 'demo') return
+
   // Пэд: аккорд на каждый такт; с барабанами — громче
   if (step === 0 && plays(part, voice('pad'), mode)) {
     const root = Tone.Frequency(chord.root).transpose(12).toNote()
@@ -464,19 +494,10 @@ function tick(time) {
   // Бас: одна нота на такт; в четвёртом такте с барабанами обрывается раньше
   if (step === 0 && plays(part, voice('bass'), mode)) {
     const gap = drumsOn && chordIndex === 3
-    audio.synths.bass.triggerAttackRelease(
-      chord.root,
-      s16Duration * (gap ? 10 : 15.5),
-      time,
-      0.9
-    )
-    draw(() => {
-      env.bass = 1
-      emit('flash', 'bass')
-    }, time)
+    const seconds = s16Duration * (gap ? 10 : 15.5)
+    audio.synths.bass.triggerAttackRelease(chord.root, seconds, time, 0.9)
+    draw(() => bassLight(seconds), time)
   }
-
-  playSequencer(time, step, chord, s16Duration)
 
   // Звон: «тынь-тынь» по фа-диез, между ними — ноты аккорда
   if (!plays(part, voice('arp'), mode)) return
@@ -494,10 +515,7 @@ function tick(time) {
     time,
     every === 4 ? 0.55 : 0.7
   )
-  draw(() => {
-    env.arp = 1
-    if (step % 4 === 0) emit('flash', 'arp')
-  }, time)
+  draw(arpLight, time)
 }
 
 // Sidechain: громкость проваливается на бочке и за 0,2 с возвращается
@@ -505,6 +523,74 @@ function duck(gain, depth, time) {
   gain.gain.cancelScheduledValues(time)
   gain.gain.setValueAtTime(depth, time)
   gain.gain.linearRampToValueAtTime(1, time + 0.22)
+}
+
+// Бас — мотор света: пока его нота тянется, волны плывут быстрее
+function bassLight(seconds) {
+  env.bass = loudness('bass')
+  env.bassHold = loudness('bass')
+  env.bassUntil = performance.now() + seconds * 1000
+  emit('flash', 'bass')
+}
+
+function arpLight() {
+  env.arp = loudness('arp')
+  emit('flash', 'arp')
+}
+
+// Сколько шагов до следующей ноты в кольце: столько нота и тянется
+function stepsToNext(row, step) {
+  for (let d = 1; d <= 16; d++) {
+    if (row[(step + d) % 16]) return d
+  }
+  return 16
+}
+
+// Бас, пэд и звон по общему кругу: ноты берутся из аккорда такта,
+// поэтому любая расстановка звучит в тональности
+function ringTick(time, bar, step, s32Duration) {
+  const { pattern } = getStore()
+  const chordIndex = bar % 4
+  const chord = chords[chordIndex]
+  const length = (row) => s32Duration * stepsToNext(row, step)
+  const drumsOn = getVoice('drums').on && pattern.kick.some(Boolean)
+
+  if (getVoice('bass').on && pattern.bass[step]) {
+    const seconds = length(pattern.bass) * 0.95
+    audio.synths.bass.triggerAttackRelease(chord.root, seconds, time, 0.9)
+    draw(() => bassLight(seconds), time)
+  }
+
+  if (getVoice('pad').on && pattern.pad[step]) {
+    const root = Tone.Frequency(chord.root).transpose(12).toNote()
+    audio.synths.pad.triggerAttackRelease(
+      [root, ...chord.notes],
+      length(pattern.pad) * 0.97,
+      time,
+      drumsOn ? 0.75 : 0.5
+    )
+    draw(() => {
+      env.pad = loudness('pad')
+      emit('flash', 'pad')
+    }, time)
+  }
+
+  if (getVoice('arp').on && pattern.arp[step]) {
+    // Нечётные удары звона — «тынь» по фа-диез, чётные — нота аккорда
+    const index = pattern.arp.slice(0, step).filter(Boolean).length
+    let note = 'F#5'
+    if (index % 2 === 1) {
+      const pick = arpPattern[(chordIndex * 2 + index) % 8]
+      note = Tone.Frequency(chord.notes[pick]).transpose(24).toNote()
+    }
+    audio.synths.arp.triggerAttackRelease(
+      note,
+      Math.min(length(pattern.arp), s32Duration * 4) * 0.9,
+      time,
+      0.7
+    )
+    draw(arpLight, time)
+  }
 }
 
 // Барабаны: 16 шагов круга = один быстрый такт драм-н-бейса
@@ -518,6 +604,7 @@ function drumTick(time) {
   const player = (name) => audio.kit.player(name)
 
   draw(() => updateStore({ step }), time)
+  if (mode !== 'demo') ringTick(time, bar, step, s32Duration)
   if (!plays(part, getVoice('drums'), mode)) return
 
   if (pattern.kick[step]) {
@@ -525,7 +612,7 @@ function drumTick(time) {
     duck(audio.bassDuck, 0.3, time)
     duck(audio.padDuck, 0.15, time)
     draw(() => {
-      env.kick = 1
+      env.kick = loudness('drums')
       emit('flash', 'drums')
     }, time)
   }
@@ -533,7 +620,7 @@ function drumTick(time) {
   if (pattern.snare[step]) {
     player('snare').start(time)
     draw(() => {
-      env.snare = 1
+      env.snare = loudness('drums')
     }, time)
   }
 
@@ -585,7 +672,8 @@ function noteOn(note) {
   if (!getVoice('lead').on) return
 
   audio.synths.lead.triggerAttack(played, Tone.immediate(), 0.8)
-  noteLight()
+  // Касание — небольшая вспышка; дальше свет разгорается сам, пока держишь
+  noteLight(0.3 + 0.7 * pitchHeight(played))
   emit('flash', 'lead')
 }
 
@@ -605,10 +693,22 @@ function releaseAllKeys() {
 }
 
 // Нота — вспышка: облако раздувается, свет ярче
-function noteLight() {
-  env.lead = 1
-  env.note = 1
-  env.flash = Math.max(env.flash, 0.3)
+function noteLight(strength = 1) {
+  env.burst = Math.min(1.6, env.burst + 0.2)
+  env.lead = Math.max(env.lead, strength)
+  env.note = Math.max(env.note, strength)
+  env.flash = Math.max(env.flash, 0.3 * strength)
+}
+
+// Высота ноты от 0 (низко) до 1 (высоко): высокие ноты ярче,
+// как высокий протяжный голос у Савичевой и Уикнда
+function pitchHeight(note) {
+  return clamp((Tone.Frequency(note).toMidi() - 55) / 30, 0, 1)
+}
+
+// За сколько гаснет нота клавиш: свет уходит вместе с ней
+function getReleaseTime() {
+  return audio ? audio.synths.lead.patch.aR : 0.6
 }
 
 // Накал для визуала: сильнее, чем дольше держишь и чем выше нота
@@ -626,7 +726,7 @@ function getHeat() {
       1,
       Math.max(0, (Tone.Frequency(key.played).toMidi() - 48) / 36)
     )
-    heat = Math.max(heat, grow * (0.6 + 0.4 * pitch))
+    heat = Math.max(heat, grow * (0.3 + 0.7 * pitch))
   })
   return heat * (0.4 + patch.heat)
 }
@@ -861,13 +961,16 @@ export {
   setVoiceVolume,
   setTempo,
   resetTempo,
-  toggleDrumStep,
-  changeDrumCount,
+  toggleStep,
+  setStep,
+  toggleLightMode,
+  changeStepCount,
   shuffleArp,
   noteOn,
   noteOff,
   releaseAllKeys,
   getHeat,
+  getReleaseTime,
   setKeyMode,
   shiftOctave,
   setSequencerMode,

@@ -1,7 +1,7 @@
 import classnames from 'classnames'
 import React, { PureComponent } from 'react'
 
-import { drumRows } from '../../javascript/tunes.js'
+import { rings } from '../../javascript/tunes.js'
 
 const STEPS = 16
 
@@ -17,24 +17,31 @@ function ray(step, from, to) {
   }
 }
 
-// Секвенсор барабанов: лучи по кругу, три кольца —
-// внутри бочка, в середине малый, снаружи хэт
+// Общий круг: лучи по кругу, шесть колец — от центра бас, пэд, звон,
+// бочка, малый, хэт. Тыкнула в луч — нота появилась или пропала
 export default class RaySequencer extends PureComponent {
   render() {
-    const { pattern, step, muted, handleToggle } = this.props
+    const { pattern, step, silent, handleToggle } = this.props
 
     return (
       <svg
-        className={classnames('RaySequencer', { muted })}
+        className="RaySequencer"
         viewBox="-200 -200 400 400"
-        aria-label="Секвенсор барабанов: внутри бочка, в середине малый, снаружи хэт"
+        aria-label="Общий круг: от центра бас, пэд, звон, бочка, малый, хэт"
       >
         <circle r="6" fill="#fff" filter="url(#glowRays)" />
-        {drumRows.map((row) =>
+        {rings.map((row) =>
           pattern[row.id].map((hit, s) => {
             const line = ray(s, row.from, row.to)
             return (
-              <g key={row.id + s} onClick={() => handleToggle(row.id, s)}>
+              <g
+                key={row.id + s}
+                className={classnames(row.id, {
+                  tone: row.tone,
+                  silent: silent.includes(row.voice)
+                })}
+                onClick={() => handleToggle(row.id, s)}
+              >
                 <line
                   className={classnames('ray', { on: hit, now: s === step })}
                   {...line}

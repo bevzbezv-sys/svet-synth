@@ -1,4 +1,4 @@
-import { BPM, lights, voices, drumPattern, patches, effects } from './tunes.js'
+import { BPM, lights, voices, ringPattern, patches, effects } from './tunes.js'
 
 // Состояние инструмента: что видно в интерфейсе. Меняется только через
 // updateStore, после чего интерфейс перерисовывается
@@ -16,7 +16,7 @@ let store = {
   breathing: Object.fromEntries(lights.map((light) => [light.id, false])),
   voices: voices.map((voice) => ({ ...voice })),
   bpm: BPM,
-  pattern: structuredClone(drumPattern),
+  pattern: structuredClone(ringPattern),
   step: -1,
   variation: 0,
   keyMode: 'penta',
@@ -30,7 +30,9 @@ let store = {
   effects: Object.fromEntries(
     effects.map((effect) => [effect.id, { ...effect.value }])
   ),
-  clean: false
+  clean: false,
+  // Что делает касание света: play — нота, compose — нота на круге
+  lightMode: 'play'
 }
 
 // Патчи синтезаторов меняются на месте: на них ссылаются голоса синтезатора
@@ -41,14 +43,20 @@ const env = {
   kick: 0,
   snare: 0,
   bass: 0,
+  // Тянущаяся нота баса: сила и до какого момента она звучит
+  bassHold: 0,
+  bassUntil: 0,
   arp: 0,
+  pad: 0,
   lead: 0,
   high: 0,
   flash: 0,
   heart: 0,
   note: 0,
   // Накал зажатой ноты: копится, пока держишь клавишу
-  heat: 0
+  heat: 0,
+  // Разгон: чем чаще и дольше играешь, тем крупнее волны — до «Вспышки»
+  burst: 0
 }
 
 const listeners = new Set()

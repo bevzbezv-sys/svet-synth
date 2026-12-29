@@ -157,7 +157,7 @@
 
 .body {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr) 220px;
+  grid-template-columns: 290px minmax(0, 1fr) 300px;
   grid-template-areas:
     'voices lights rhythm'
     'voices melody rhythm';
@@ -259,7 +259,7 @@
 
 @media (max-width: 1000px) {
   .body {
-    grid-template-columns: minmax(0, 1fr) 200px;
+    grid-template-columns: minmax(0, 1fr) 260px;
     grid-template-areas:
       'voices voices'
       'lights rhythm'
@@ -300,7 +300,7 @@
   }
 
   .rhythm .sequencer {
-    max-width: 240px;
+    max-width: 320px;
     margin: 0 auto;
     width: 100%;
   }
@@ -418,7 +418,7 @@
   }
 
   .rhythm .sequencer {
-    max-width: 150px;
+    max-width: 210px;
     margin: 0 auto;
   }
 

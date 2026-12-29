@@ -57,7 +57,7 @@ const quadVert = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 
 // лучи и шлейф: radialBlur (красный размыт сильнее) → add → feedback
 const fbFrag = `precision highp float;
-uniform sampler2D uNow,uPrev;uniform vec2 uRes;uniform float uDecay,uRays,uLen;
+uniform sampler2D uNow,uPrev;uniform vec2 uRes;uniform float uDecay,uRays,uLen,uZoom,uBlur;
 void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 c=vec2(.5);vec2 d=uv-c;
  vec3 now=texture2D(uNow,uv).rgb;
  vec3 acc=vec3(0.);float ws=0.;
@@ -68,17 +68,41 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 c=vec2(.5);vec2 d=uv-c;
   acc.b+=texture2D(uNow,c+d*(1.-k*uLen*.96)).b*w;ws+=w;}
  acc/=ws;
  vec3 cur=now+acc*uRays;
- vec2 z=(uv-.5)*.997+.5;
- gl_FragColor=vec4(cur+max(texture2D(uPrev,z).rgb*uDecay-2./255.,0.),1.);}`
+ // задержка: прошлые кадры расходятся кругами — отголоски вспышек
+ vec2 z=(uv-.5)*uZoom+.5;
+ vec3 prev=texture2D(uPrev,z).rgb;
+ // реверб: след мягко размывается, как звук в зале
+ vec2 px=2./uRes;
+ vec3 soft=(texture2D(uPrev,z+vec2(px.x,0.)).rgb+texture2D(uPrev,z-vec2(px.x,0.)).rgb+texture2D(uPrev,z+vec2(0.,px.y)).rgb+texture2D(uPrev,z-vec2(0.,px.y)).rgb)*.25;
+ prev=mix(prev,soft,uBlur);
+ gl_FragColor=vec4(cur+max(prev*uDecay-2./255.,0.),1.);}`
 
 // яркость (brightness от mid, gamma 1.26), вспышка и точка в центре
 const postFrag = `precision highp float;
-uniform sampler2D uTex;uniform vec2 uRes;uniform float uBright,uFlash,uDot;
+uniform sampler2D uTex;uniform vec2 uRes;uniform float uBright,uFlash,uDot,uTime;
+uniform float uPixel,uGrain,uWarm,uTear,uDouble,uPhase,uPhaseRate;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 look(vec2 uv){
+ // хорус: облако двоится и чуть расходится
+ vec3 c=texture2D(uTex,uv).rgb;
+ if(uDouble>0.){c=c*.62+texture2D(uTex,uv+vec2(uDouble,0.)).rgb*vec3(.5,.62,.75)+texture2D(uTex,uv-vec2(uDouble*.7,0.)).rgb*vec3(.4,.32,.25);}
+ return c;}
 void main(){
  vec2 uv=gl_FragCoord.xy/uRes;
- vec3 col=texture2D(uTex,uv).rgb*uBright;
+ // восьмибитка: свет рассыпается на крупные пиксели
+ if(uPixel>1.){vec2 cell=uPixel/uRes;uv=(floor(uv/cell)+.5)*cell;}
+ // кольцевая: строки света рвутся и дрожат
+ if(uTear>0.){float row=floor(uv.y*uRes.y/6.);uv.x+=uTear*(hash(vec2(row,floor(uTime*24.)))-.5);}
+ vec3 col=look(uv)*uBright;
  col=pow(col,vec3(1./1.26));
  col=1.-exp(-col*1.5);
+ // фейзер: по свету плывут цветовые волны
+ if(uPhase>0.){float a=uPhase*2.2*sin(uv.x*6.2832+uv.y*3.1+uTime*uPhaseRate*6.2832);
+  float cs=cos(a),sn=sin(a);mat3 m=mat3(.299,.587,.114,.299,.587,.114,.299,.587,.114)+mat3(.701,-.587,-.114,-.299,.413,-.114,-.3,-.588,.886)*cs+mat3(.168,.330,-.497,-.328,.035,.292,1.25,-1.05,-.203)*sn;
+  col=clamp(col*m,0.,1.);}
+ // сатурация: свет теплеет и зернится, как плёнка
+ if(uWarm>0.){col*=mix(vec3(1.),vec3(1.12,.98,.8),uWarm);col=mix(col,col*col*(3.-2.*col),uWarm*.6);}
+ if(uGrain>0.){col+=(hash(gl_FragCoord.xy+fract(uTime)*97.)-.5)*uGrain;}
  col+=uFlash;
  float r=(.0055+.003*max(0.,uDot-.5))*uRes.y;
  float dd=length(gl_FragCoord.xy-.5*uRes);

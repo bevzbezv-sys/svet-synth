@@ -1,0 +1,166 @@
+.LightGestures {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(100% - var(--panel-height));
+  z-index: 1;
+  touch-action: none;
+  pointer-events: none;
+  cursor: crosshair;
+}
+
+.LightGestures.active {
+  pointer-events: auto;
+}
+
+.LightGestures svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Семь лучей-нот вокруг центра: еле видны, ярче при касании */
+.LightGestures .ray line {
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke 0.2s;
+}
+
+.LightGestures .ray text {
+  fill: rgba(255, 255, 255, 0);
+  font-size: 11px;
+  text-anchor: middle;
+  transition: fill 0.2s;
+}
+
+.LightGestures.touching .ray text {
+  fill: rgba(255, 255, 255, 0.35);
+}
+
+.LightGestures .ray.active line {
+  stroke: #fff;
+  filter: url(#glowSoft);
+}
+
+.LightGestures .ray.active text {
+  fill: #fff;
+}
+
+.LightGestures .hand line {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.LightGestures .hand circle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+  filter: url(#glowSoft);
+}
+
+.LightGestures .values {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--dim);
+  background: rgba(0, 0, 0, 0.5);
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.LightGestures .values b {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.LightGestures .hint {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 12px;
+  color: var(--dim);
+  text-align: center;
+  width: min(92%, 640px);
+  pointer-events: none;
+}
+
+/* Сочинять: общий круг прямо на свету — еле видная сетка, ноты горят */
+.LightGestures .ring line {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.LightGestures.touching .ring line {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+
+.LightGestures .ring line.on {
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 3;
+}
+
+.LightGestures .ring line.on.tone {
+  stroke: rgba(243, 201, 139, 0.7);
+}
+
+.LightGestures .ring line.on.now {
+  stroke: #fff;
+  filter: url(#glowSoft);
+}
+
+.LightGestures .ring line.on.silent {
+  stroke: rgba(255, 255, 255, 0.18);
+  filter: none;
+}
+
+.LightGestures .ring line.here {
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.LightGestures .ring line.head {
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 1;
+}
+
+.LightGestures .ring text {
+  fill: rgba(255, 255, 255, 0.28);
+  font-size: 10px;
+  text-anchor: end;
+}
+
+.LightGestures .ring text.active {
+  fill: #fff;
+}
+
+.LightGestures .mode {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.LightGestures .mode[aria-pressed='true'] {
+  background: var(--ink);
+  color: #000;
+}

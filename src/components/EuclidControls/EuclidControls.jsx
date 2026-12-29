@@ -1,6 +1,6 @@
 import React, { PureComponent } from 'react'
 
-import { drumRows } from '../../javascript/tunes.js'
+import { rings } from '../../javascript/tunes.js'
 
 // Евклид: сколько ударов в ряду; удары раскладываются по кругу как можно ровнее
 export default class EuclidControls extends PureComponent {
@@ -12,7 +12,7 @@ export default class EuclidControls extends PureComponent {
         className="EuclidControls"
         aria-label="Евклид: удары равномерно по кругу"
       >
-        {drumRows.map((row) => (
+        {rings.map((row) => (
           <div className="row" key={row.id}>
             <span>{row.name}</span>
             <button

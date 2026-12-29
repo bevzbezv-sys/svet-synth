@@ -32,7 +32,25 @@
   cursor: pointer;
 }
 
-.RaySequencer.muted .ray.on {
+.RaySequencer .ray {
+  stroke-width: 3.5;
+}
+
+.RaySequencer .hitbox {
+  stroke-width: 14;
+}
+
+/* Партии с нотами — тёплым светом, барабаны — белым */
+.RaySequencer .tone .ray.on {
+  stroke: #f3c98b;
+}
+
+.RaySequencer .tone .ray.on.now {
+  stroke: #fff4dc;
+}
+
+/* Партия выключена на пульте: её ноты видны, но не горят */
+.RaySequencer .silent .ray.on {
   stroke: #6a666a;
   filter: none;
 }

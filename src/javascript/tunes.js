@@ -59,25 +59,34 @@ const lights = [
 // Голоса: у каждого свой канал. Мелодию играешь ты, поэтому у неё нет вкл/выкл
 const voices = [
   { id: 'pad', name: 'Пэд', on: true, volume: 0.8 },
-  { id: 'bass', name: 'Бас', on: false, volume: 0.8 },
-  { id: 'arp', name: 'Звон', on: false, volume: 0.8 },
-  { id: 'drums', name: 'Барабаны', on: false, volume: 0.8 },
+  { id: 'bass', name: 'Бас', on: true, volume: 0.8 },
+  { id: 'arp', name: 'Звон', on: true, volume: 0.8 },
+  { id: 'drums', name: 'Барабаны', on: true, volume: 0.8 },
   { id: 'lead', name: 'Мелодия', on: true, volume: 0.8, alwaysOn: true }
 ]
 
-// Секвенсор барабанов: 3 ряда по 16 шагов — один быстрый такт драм-н-бейса
+// Общий круг: 16 лучей, у каждой партии своё кольцо. Один оборот —
+// полтакта; бас, пэд и звон сами берут ноты из аккорда, поэтому
+// фальши не бывает. Пустое кольцо — партия молчит
 // prettier-ignore
-const drumPattern = {
+const ringPattern = {
+  bass:  [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+  pad:   [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+  arp:   [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
   kick:  [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
   snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
   hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]
 }
 
-// Кольца лучей: ряд, внутренний и внешний радиус
-const drumRows = [
-  { id: 'kick', name: 'бочка', from: 50, to: 92 },
-  { id: 'snare', name: 'малый', from: 102, to: 144 },
-  { id: 'hat', name: 'хэт', from: 154, to: 194 }
+// Кольца от центра: партия, голос на пульте, внутренний и внешний радиус.
+// tone — партия с нотами (бас, пэд, звон), остальные — барабаны
+const rings = [
+  { id: 'bass', name: 'бас', voice: 'bass', from: 30, to: 50, tone: true },
+  { id: 'pad', name: 'пэд', voice: 'pad', from: 56, to: 76, tone: true },
+  { id: 'arp', name: 'звон', voice: 'arp', from: 82, to: 102, tone: true },
+  { id: 'kick', name: 'бочка', voice: 'drums', from: 110, to: 132 },
+  { id: 'snare', name: 'малый', voice: 'drums', from: 138, to: 162 },
+  { id: 'hat', name: 'хэт', voice: 'drums', from: 168, to: 194 }
 ]
 
 const samples = {
@@ -380,8 +389,8 @@ export {
   RECORD_BARS,
   lights,
   voices,
-  drumPattern,
-  drumRows,
+  ringPattern,
+  rings,
   samples,
   patches,
   presetNames,

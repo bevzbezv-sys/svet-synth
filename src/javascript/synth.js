@@ -21,7 +21,9 @@ class SynthVoice {
 
     // Тремоло от LFO стоит после огибающей
     this.tremolo = new Tone.Gain(1).connect(synth.out)
-    this.amp = new Tone.AmplitudeEnvelope().connect(this.tremolo)
+    // Накал нарастает и в громкости: держишь ноту — она крепнет
+    this.swell = new Tone.Gain(1).connect(this.tremolo)
+    this.amp = new Tone.AmplitudeEnvelope().connect(this.swell)
     this.filter = new Tone.Filter({ type: 'lowpass', rolloff: -12 }).connect(
       this.amp
     )
@@ -138,6 +140,11 @@ class SynthVoice {
       heatEnd
     )
 
+    this.swell.gain.cancelScheduledValues(time)
+    // начинается тише, к концу разгора — громче: звук и свет растут вместе
+    this.swell.gain.setValueAtTime(1 - patch.heat * 0.9, time)
+    this.swell.gain.exponentialRampToValueAtTime(1 + patch.heat * 1.4, heatEnd)
+
     this.filterEnvelope.triggerAttack(time)
     this.amp.triggerAttack(time, velocity)
     this.held = true
@@ -149,6 +156,7 @@ class SynthVoice {
     const release = this.synth.patch.aR
     this.filterEnvelope.triggerRelease(time)
     this.amp.triggerRelease(time)
+    this.swell.gain.cancelAndHoldAtTime(time)
     this.heat.gain.cancelAndHoldAtTime(time)
     this.heat.gain.linearRampToValueAtTime(0, time + release)
     this.filter.frequency.cancelAndHoldAtTime(time)

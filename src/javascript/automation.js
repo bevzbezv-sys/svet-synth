@@ -63,10 +63,13 @@ const decay = {
   snare: 4,
   bass: 3,
   arp: 5,
+  pad: 1.2,
   lead: 3,
   high: 8,
   heart: 2.2,
-  note: 2.4
+  note: 2.4,
+  // Разгон от твоей игры: каждая нота добавляет, гаснет медленно
+  burst: 0.45
 }
 
 function decayEnvelopes(dt) {

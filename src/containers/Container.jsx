@@ -22,9 +22,10 @@ import EuclidControls from '../components/EuclidControls/EuclidControls.jsx'
 import SynthPanel from '../components/SynthPanel/SynthPanel.jsx'
 import EffectsPanel from '../components/EffectsPanel/EffectsPanel.jsx'
 import NoteSequencer from '../components/NoteSequencer/NoteSequencer.jsx'
+import LightGestures from '../components/LightGestures/LightGestures.jsx'
 
 const tabs = [
-  ['play', 'Игра', 'голоса, ручки света, ритм'],
+  ['play', 'Игра', 'партии, ручки света, общий круг'],
   [
     'synth',
     'Синтезатор',
@@ -101,6 +102,7 @@ export default class Container extends PureComponent {
     if (digit >= 1 && digit <= parts.length) actions.jumpToScene(digit - 1)
     if (code === 'KeyR') actions.shuffleArp()
     if (code === 'KeyP') this.togglePanel()
+    if (code === 'Backquote') actions.toggleLightMode()
     if (code === 'Space') {
       e.preventDefault()
       actions.togglePlay()
@@ -125,17 +127,19 @@ export default class Container extends PureComponent {
       return (playing ? 'Демо · ' : 'Пауза · ') + parts[this.state.scene].name
     }
     if (!started || !playing) return 'Нажми ▶'
-    return 'Свободно · включай голоса'
+    return 'Свободно · ставь ноты на круге'
   }
 
-  drumsNote() {
-    const { voices, mode } = this.state.store
-    const drums = voices.find((voice) => voice.id === 'drums')
-    if (!drums.on) return 'барабаны выключены — включи на пульте'
-    if (mode === 'demo' && !parts[this.state.scene].voices.includes('drums')) {
-      return 'в этой сцене барабанов нет'
-    }
+  ringNote() {
+    const { mode } = this.state.store
+    if (mode === 'demo') return 'в Демо бас, пэд и звон играют по сценам'
     return ''
+  }
+
+  silentVoices() {
+    return this.state.store.voices
+      .filter((voice) => !voice.on || voice.volume < 0.01)
+      .map((voice) => voice.id)
   }
 
   renderTop() {
@@ -222,9 +226,9 @@ export default class Container extends PureComponent {
     const { actions } = this.props
 
     return (
-      <section className="block voices" aria-label="Кто играет">
-        <h3>Кто играет</h3>
-        <p>вкл/выкл и громкость; каждый голос виден в свете</p>
+      <section className="block voices" aria-label="Партии">
+        <h3>Партии</h3>
+        <p>громкость и быстрая заглушка; что играть — на круге</p>
         <div className="strips">
           {store.voices.map((voice) => (
             <VoiceStrip
@@ -308,28 +312,31 @@ export default class Container extends PureComponent {
   renderRhythm() {
     const { store } = this.state
     const { actions } = this.props
-    const note = this.drumsNote()
+    const note = this.ringNote()
 
     return (
-      <section className="block rhythm" aria-label="Ритм">
-        <h3>Ритм</h3>
+      <section className="block rhythm" aria-label="Круг">
+        <h3>Круг</h3>
         <TempoSlider
           bpm={store.bpm}
           handleChange={actions.setTempo}
           handleReset={actions.resetTempo}
         />
-        <p>тыкай лучи: внутри бочка, в середине малый, снаружи хэт</p>
+        <p>
+          тыкай лучи: от центра бас, пэд, звон, бочка, малый, хэт. Пустое кольцо
+          — партия молчит
+        </p>
         <div className="sequencer">
           <RaySequencer
             pattern={store.pattern}
             step={store.started ? store.step : -1}
-            muted={Boolean(note)}
-            handleToggle={actions.toggleDrumStep}
+            silent={this.silentVoices()}
+            handleToggle={actions.toggleStep}
           />
           <div className="note">{note}</div>
           <EuclidControls
             pattern={store.pattern}
-            handleChange={actions.changeDrumCount}
+            handleChange={actions.changeStepCount}
           />
         </div>
       </section>
@@ -384,6 +391,21 @@ export default class Container extends PureComponent {
           aria-label="Визуал «Свет»"
         />
         <GlowFilters />
+        <LightGestures
+          started={store.started}
+          mode={store.lightMode}
+          pattern={store.pattern}
+          step={store.playing ? store.step : -1}
+          silent={this.silentVoices()}
+          playing={store.playing}
+          lights={store.lights}
+          handleMode={actions.toggleLightMode}
+          handleStep={actions.setStep}
+          handlePlay={actions.togglePlay}
+          handleNoteOn={actions.noteOn}
+          handleNoteOff={actions.noteOff}
+          handleLight={actions.setLight}
+        />
 
         <StartScreen
           started={store.started}
