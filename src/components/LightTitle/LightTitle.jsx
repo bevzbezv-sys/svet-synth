@@ -40,11 +40,12 @@ void main(){
    acc.r+=tex(uv-off*1.18)*w;
    acc.g+=tex(uv-off)*w;
    acc.b+=tex(uv-off*.82)*w;ws+=w;}}
- acc/=ws*.22;
+ acc/=ws*.3;
  // лучи: вступление, потом гаснут и медленно-медленно нарастают снова
  float intro=smoothstep(2.,4.,t)*(1.-.6*smoothstep(5.,8.,t));
- float wave=.5-.5*cos(6.2832*max(t-8.,0.)/11.);
- float rays=t<8.?intro:.4+.55*wave*wave;
+ // гаснет почти до нуля и медленно-медленно нарастает снова
+ float wave=pow(.5-.5*cos(6.2832*max(t-8.,0.)/11.+3.1416),1.5);
+ float rays=t<8.?intro:mix(intro,.05+.95*wave,smoothstep(8.,10.,t));
  vec3 col=vec3(letters)*(.05+.9*fill*(.9+.1*breath));
  // блик по краю — с цветной каймой, как в призме
  float er=clamp(length(vec2(tex(uv+vec2(px.x*2.,0.))-tex(uv),gy))*1.6,0.,1.);
