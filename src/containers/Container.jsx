@@ -138,7 +138,8 @@ export default class Container extends PureComponent {
 
   ringNote() {
     const { mode } = this.state.store
-    if (mode === 'demo') return 'в Демо бас, пэд и звон играют по сценам'
+    if (mode === 'demo')
+      return 'Демо само ведёт круг, фейдеры и ручки — тронь, чтобы взять себе'
     return ''
   }
 

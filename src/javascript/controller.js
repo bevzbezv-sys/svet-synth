@@ -262,6 +262,9 @@ async function setDemo(on) {
     changes.voices = getStore().voices.map((voice) => ({ ...voice, on: true }))
   }
 
+  if (on) startAutopilot()
+  else stopAutopilot()
+
   updateStore(changes)
   getStore().voices.forEach((voice) => applyVoice(voice.id))
   releaseSynths()
@@ -341,6 +344,7 @@ function getAutoBalance() {
 }
 
 function setLight(id, value) {
+  takeOver('lights', id)
   updateStore({ lights: { ...getStore().lights, [id]: clamp(value) } })
   applyLights()
 }
@@ -366,6 +370,7 @@ function applyVoice(id) {
 }
 
 function toggleVoice(id) {
+  takeOver('voices', id)
   const voice = getVoice(id)
   if (voice.alwaysOn) return
   updateVoice(id, { on: !voice.on })
@@ -373,6 +378,7 @@ function toggleVoice(id) {
 }
 
 function setVoiceVolume(id, value) {
+  takeOver('voices', id)
   updateVoice(id, { volume: clamp(value) })
   applyVoice(id)
 }
@@ -397,6 +403,7 @@ function resetTempo() {
 
 // Шаг круга: у любой партии нота ставится и убирается одинаково
 function toggleStep(row, step) {
+  takeOver('rings', row)
   const pattern = structuredClone(getStore().pattern)
   pattern[row][step] = pattern[row][step] ? 0 : 1
   updateStore({ pattern })
@@ -405,6 +412,7 @@ function toggleStep(row, step) {
 // Ставит или убирает ноту на шаге — когда ведёшь пальцем по свету,
 // все шаги на пути получают одно и то же
 function setStep(row, step, value) {
+  takeOver('rings', row)
   const { pattern } = getStore()
   if (pattern[row][step] === value) return
   const next = structuredClone(pattern)
@@ -419,6 +427,7 @@ function toggleLightMode() {
 }
 
 function changeStepCount(row, delta) {
+  takeOver('rings', row)
   const pattern = structuredClone(getStore().pattern)
   const count = pattern[row].reduce((sum, hit) => sum + hit, 0)
   pattern[row] = euclid(clamp(count + delta, 0, 16))
@@ -480,7 +489,7 @@ function tick(time) {
   if (mode !== 'demo') return
 
   // Пэд: аккорд на каждый такт; с барабанами — громче
-  if (step === 0 && plays(part, voice('pad'), mode)) {
+  if (step === 0 && plays(part, voice('pad'), mode) && !owned('pad')) {
     const root = Tone.Frequency(chord.root).transpose(12).toNote()
     audio.synths.pad.triggerAttackRelease(
       [root, ...chord.notes],
@@ -492,7 +501,7 @@ function tick(time) {
   }
 
   // Бас: одна нота на такт; в четвёртом такте с барабанами обрывается раньше
-  if (step === 0 && plays(part, voice('bass'), mode)) {
+  if (step === 0 && plays(part, voice('bass'), mode) && !owned('bass')) {
     const gap = drumsOn && chordIndex === 3
     const seconds = s16Duration * (gap ? 10 : 15.5)
     audio.synths.bass.triggerAttackRelease(chord.root, seconds, time, 0.9)
@@ -500,7 +509,7 @@ function tick(time) {
   }
 
   // Звон: «тынь-тынь» по фа-диез, между ними — ноты аккорда
-  if (!plays(part, voice('arp'), mode)) return
+  if (!plays(part, voice('arp'), mode) || owned('arp')) return
   const every = arpEvery(part)
   if (step % every !== 0) return
 
@@ -523,6 +532,114 @@ function duck(gain, depth, time) {
   gain.gain.cancelScheduledValues(time)
   gain.gain.setValueAtTime(depth, time)
   gain.gain.linearRampToValueAtTime(1, time + 0.22)
+}
+
+// АВТОПИЛОТ ДЕМО
+// Демо само ведёт инструмент, и это видно на пульте: фейдеры партий
+// поднимаются, когда партия вступает, круг показывает ноты сцены, ручки
+// света плавно крутятся к настроению сцены. Тронула ручку, фейдер или
+// кольцо — Демо отпускает их, дальше ими управляешь ты. После Демо
+// всё, чего ты не трогала, возвращается как было
+
+const autopilot = {
+  timer: null,
+  saved: null,
+  manual: { lights: new Set(), voices: new Set(), rings: new Set() }
+}
+
+// Что Демо показывает на круге: так часто, как сцена играет партию.
+// Один оборот круга — полтакта, шаг — тридцать вторая
+function sceneRings(part) {
+  const empty = () => new Array(16).fill(0)
+  const rings = { bass: empty(), pad: empty(), arp: empty() }
+  if (part.voices.includes('pad')) rings.pad[0] = 1
+  if (part.voices.includes('sub')) rings.bass[0] = 1
+  if (part.voices.some((v) => v.startsWith('bells'))) {
+    const every = arpEvery(part) * 2
+    for (let s = 0; s < 16; s += every) rings.arp[s] = 1
+  }
+  return rings
+}
+
+function takeOver(kind, id) {
+  if (getStore().mode === 'demo') autopilot.manual[kind].add(id)
+}
+
+function owned(row) {
+  return getStore().mode === 'demo' && autopilot.manual.rings.has(row)
+}
+
+function startAutopilot() {
+  const { lights, voices, pattern } = getStore()
+  autopilot.saved = { lights, voices, pattern }
+  Object.values(autopilot.manual).forEach((set) => set.clear())
+  clearInterval(autopilot.timer)
+  autopilot.timer = setInterval(stepAutopilot, 100)
+}
+
+function stopAutopilot() {
+  clearInterval(autopilot.timer)
+  autopilot.timer = null
+  const { saved, manual } = autopilot
+  if (!saved) return
+  const { lights, voices, pattern } = getStore()
+
+  const restoredLights = { ...lights }
+  Object.keys(lights).forEach((id) => {
+    if (!manual.lights.has(id)) restoredLights[id] = saved.lights[id]
+  })
+  const restoredPattern = { ...pattern }
+  Object.keys(pattern).forEach((row) => {
+    if (!manual.rings.has(row)) restoredPattern[row] = saved.pattern[row]
+  })
+  updateStore({
+    lights: restoredLights,
+    pattern: restoredPattern,
+    voices: voices.map((voice) => {
+      if (manual.voices.has(voice.id)) return voice
+      const before = saved.voices.find((v) => v.id === voice.id)
+      return { ...voice, volume: before.volume }
+    })
+  })
+  autopilot.saved = null
+  applyLights()
+}
+
+// Раз в 100 мс: подтягиваем ручки, фейдеры и круг к текущей сцене
+function stepAutopilot() {
+  const { mode, playing, lights, voices, pattern, breathing } = getStore()
+  if (mode !== 'demo' || !playing || !audio) return
+  const part = partAt(Math.floor(getPosition()), mode)
+  const { manual } = autopilot
+  const near = (from, to, rate) =>
+    Math.abs(to - from) < 0.004 ? to : from + (to - from) * rate
+
+  // Ручки света — плавно, за пару секунд
+  const nextLights = { ...lights }
+  Object.entries(part.lights).forEach(([id, target]) => {
+    if (manual.lights.has(id) || breathing[id]) return
+    nextLights[id] = near(lights[id], target, 0.09)
+  })
+
+  // Фейдеры: партия в сцене — 80%, нет её — уходит в ноль
+  const nextVoices = voices.map((voice) => {
+    if (voice.alwaysOn || manual.voices.has(voice.id)) return voice
+    const target = plays(part, voice, mode) ? 0.8 : 0
+    // вступает быстро, чтобы первая нота была слышна; уходит плавно
+    const rate = target > voice.volume ? 0.35 : 0.12
+    return { ...voice, volume: near(voice.volume, target, rate) }
+  })
+
+  // Круг: кольца баса, пэда и звона показывают, что играет сцена
+  const rings = sceneRings(part)
+  const nextPattern = { ...pattern }
+  Object.keys(rings).forEach((row) => {
+    if (!manual.rings.has(row)) nextPattern[row] = rings[row]
+  })
+
+  updateStore({ lights: nextLights, voices: nextVoices, pattern: nextPattern })
+  applyLights()
+  nextVoices.forEach((voice) => applyVoice(voice.id))
 }
 
 // Бас — мотор света: пока его нота тянется, волны плывут быстрее
@@ -548,20 +665,21 @@ function stepsToNext(row, step) {
 
 // Бас, пэд и звон по общему кругу: ноты берутся из аккорда такта,
 // поэтому любая расстановка звучит в тональности
-function ringTick(time, bar, step, s32Duration) {
+function ringTick(time, bar, step, s32Duration, only = null) {
   const { pattern } = getStore()
+  const take = (row) => pattern[row][step] && (!only || only.has(row))
   const chordIndex = bar % 4
   const chord = chords[chordIndex]
   const length = (row) => s32Duration * stepsToNext(row, step)
   const drumsOn = getVoice('drums').on && pattern.kick.some(Boolean)
 
-  if (getVoice('bass').on && pattern.bass[step]) {
+  if (getVoice('bass').on && take('bass')) {
     const seconds = length(pattern.bass) * 0.95
     audio.synths.bass.triggerAttackRelease(chord.root, seconds, time, 0.9)
     draw(() => bassLight(seconds), time)
   }
 
-  if (getVoice('pad').on && pattern.pad[step]) {
+  if (getVoice('pad').on && take('pad')) {
     const root = Tone.Frequency(chord.root).transpose(12).toNote()
     audio.synths.pad.triggerAttackRelease(
       [root, ...chord.notes],
@@ -575,7 +693,7 @@ function ringTick(time, bar, step, s32Duration) {
     }, time)
   }
 
-  if (getVoice('arp').on && pattern.arp[step]) {
+  if (getVoice('arp').on && take('arp')) {
     // Нечётные удары звона — «тынь» по фа-диез, чётные — нота аккорда
     const index = pattern.arp.slice(0, step).filter(Boolean).length
     let note = 'F#5'
@@ -604,7 +722,9 @@ function drumTick(time) {
   const player = (name) => audio.kit.player(name)
 
   draw(() => updateStore({ step }), time)
+  // В Демо круг играет только те кольца, которые ты взяла себе
   if (mode !== 'demo') ringTick(time, bar, step, s32Duration)
+  else ringTick(time, bar, step, s32Duration, autopilot.manual.rings)
   if (!plays(part, getVoice('drums'), mode)) return
 
   if (pattern.kick[step]) {

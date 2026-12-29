@@ -2,15 +2,16 @@
 // grow — размер облака, wave — крупность волн, peak — кульминация,
 // level — высота кривой на шкале сцен. В voices — кто вступает в этой сцене:
 // pad — пэд, sub — бас, bells4/8/16 — звон четвертями, восьмыми, шестнадцатыми,
-// drums — барабаны, fast — дробь хэта во «Вспышке»
+// drums — барабаны, fast — дробь хэта во «Вспышке».
+// lights — куда Демо само ведёт ручки света в этой сцене (их видно на пульте)
 
 // prettier-ignore
 const parts = [
-  { name: 'Точка',    from: 0,  to: 4,  level: 0.12, grow: 0.8,  wave: 0, voices: ['pad', 'bells4'] },
-  { name: 'Рост',     from: 4,  to: 12, level: 0.5,  grow: 0.85, wave: 0, voices: ['pad', 'bells8', 'sub'] },
-  { name: 'Свет',     from: 12, to: 28, level: 0.8,  grow: 0.9,  wave: 0, voices: ['pad', 'bells8', 'sub', 'drums'] },
-  { name: 'Вспышка',  from: 28, to: 36, level: 1,    grow: 1.05, wave: 1, peak: 1, voices: ['pad', 'bells16', 'sub', 'drums', 'fast'] },
-  { name: 'Угасание', from: 36, to: 44, level: 0.15, grow: 0.9,  wave: 0, voices: ['pad', 'bells4'] }
+  { name: 'Точка',    from: 0,  to: 4,  level: 0.12, grow: 0.8,  wave: 0, voices: ['pad', 'bells4'], lights: { bright: 0.35, prism: 0.25, punch: 0.4, trail: 0.65 } },
+  { name: 'Рост',     from: 4,  to: 12, level: 0.5,  grow: 0.85, wave: 0, voices: ['pad', 'bells8', 'sub'], lights: { bright: 0.5, prism: 0.3, punch: 0.5, trail: 0.5 } },
+  { name: 'Свет',     from: 12, to: 28, level: 0.8,  grow: 0.9,  wave: 0, voices: ['pad', 'bells8', 'sub', 'drums'], lights: { bright: 0.6, prism: 0.35, punch: 0.6, trail: 0.4 } },
+  { name: 'Вспышка',  from: 28, to: 36, level: 1,    grow: 1.05, wave: 1, peak: 1, voices: ['pad', 'bells16', 'sub', 'drums', 'fast'], lights: { bright: 0.85, prism: 0.55, punch: 0.8, trail: 0.35 } },
+  { name: 'Угасание', from: 36, to: 44, level: 0.15, grow: 0.9,  wave: 0, voices: ['pad', 'bells4'], lights: { bright: 0.3, prism: 0.3, punch: 0.4, trail: 0.75 } }
 ]
 
 const DEMO_BARS = 44
