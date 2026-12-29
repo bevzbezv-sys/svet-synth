@@ -45,24 +45,56 @@ const RECORD_BARS = 4
 
 // Четыре свойства света: каждое двигает и картинку, и звук
 const lights = [
-  { id: 'bright', name: 'Свет', sound: 'фильтр: глухо → ярко', value: 0.6 },
+  {
+    id: 'bright',
+    name: 'Свет',
+    optic: 'Апертура',
+    sound: 'фильтр: глухо → ярко',
+    value: 0.6
+  },
   {
     id: 'prism',
     name: 'Призма',
+    optic: 'Дисперсия',
     sound: 'звук шире, цвета расходятся',
     value: 0.35
   },
-  { id: 'punch', name: 'Удар', sound: 'барабаны', value: 0.6 },
-  { id: 'trail', name: 'Шлейф', sound: 'зал и эхо', value: 0.4 }
+  {
+    id: 'punch',
+    name: 'Удар',
+    optic: 'Импульс',
+    sound: 'барабаны',
+    value: 0.6
+  },
+  {
+    id: 'trail',
+    name: 'Шлейф',
+    optic: 'Послесвечение',
+    sound: 'зал и эхо',
+    value: 0.4
+  }
 ]
 
 // Голоса: у каждого свой канал. Мелодию играешь ты, поэтому у неё нет вкл/выкл
 const voices = [
-  { id: 'pad', name: 'Пэд', on: true, volume: 0.8 },
-  { id: 'bass', name: 'Бас', on: true, volume: 0.8 },
-  { id: 'arp', name: 'Звон', on: true, volume: 0.8 },
-  { id: 'drums', name: 'Барабаны', on: true, volume: 0.8 },
-  { id: 'lead', name: 'Мелодия', on: true, volume: 0.8, alwaysOn: true }
+  {
+    id: 'pad',
+    name: 'Пэд',
+    optic: 'Интенсив\u00adность',
+    on: true,
+    volume: 0.8
+  },
+  { id: 'bass', name: 'Бас', optic: 'Частота', on: true, volume: 0.8 },
+  { id: 'arp', name: 'Звон', optic: 'Волновой фронт', on: true, volume: 0.8 },
+  { id: 'drums', name: 'Барабаны', optic: 'Пульсация', on: true, volume: 0.8 },
+  {
+    id: 'lead',
+    name: 'Мелодия',
+    optic: 'Луч',
+    on: true,
+    volume: 0.8,
+    alwaysOn: true
+  }
 ]
 
 // Общий круг: 16 лучей, у каждой партии своё кольцо. Один оборот —
@@ -81,12 +113,57 @@ const ringPattern = {
 // Кольца от центра: партия, голос на пульте, внутренний и внешний радиус.
 // tone — партия с нотами (бас, пэд, звон), остальные — барабаны
 const rings = [
-  { id: 'bass', name: 'бас', voice: 'bass', from: 30, to: 50, tone: true },
-  { id: 'pad', name: 'пэд', voice: 'pad', from: 56, to: 76, tone: true },
-  { id: 'arp', name: 'звон', voice: 'arp', from: 82, to: 102, tone: true },
-  { id: 'kick', name: 'бочка', voice: 'drums', from: 110, to: 132 },
-  { id: 'snare', name: 'малый', voice: 'drums', from: 138, to: 162 },
-  { id: 'hat', name: 'хэт', voice: 'drums', from: 168, to: 194 }
+  {
+    id: 'bass',
+    name: 'бас',
+    optic: 'Частота',
+    voice: 'bass',
+    from: 30,
+    to: 50,
+    tone: true
+  },
+  {
+    id: 'pad',
+    name: 'пэд',
+    optic: 'Интенсивность',
+    voice: 'pad',
+    from: 56,
+    to: 76,
+    tone: true
+  },
+  {
+    id: 'arp',
+    name: 'звон',
+    optic: 'Волновой фронт',
+    voice: 'arp',
+    from: 82,
+    to: 102,
+    tone: true
+  },
+  {
+    id: 'kick',
+    name: 'бочка',
+    optic: 'Толчок',
+    voice: 'drums',
+    from: 110,
+    to: 132
+  },
+  {
+    id: 'snare',
+    name: 'малый',
+    optic: 'Дифракция',
+    voice: 'drums',
+    from: 138,
+    to: 162
+  },
+  {
+    id: 'hat',
+    name: 'хэт',
+    optic: 'Мерцание',
+    voice: 'drums',
+    from: 168,
+    to: 194
+  }
 ]
 
 const samples = {
@@ -268,6 +345,7 @@ const effects = [
   {
     id: 'saturation',
     name: 'Сатурация',
+    optic: 'Насыщенность',
     about: 'тёплые гармоники, как пульт 70-х',
     knobs: [
       ['drive', 'драйв', 0, 1],
@@ -278,6 +356,7 @@ const effects = [
   {
     id: 'crusher',
     name: 'Восьмибитка',
+    optic: 'Разрешение',
     about: 'грубое зерно, как приставка',
     knobs: [
       ['bits', 'биты', 2, 12, 'semi'],
@@ -298,6 +377,7 @@ const effects = [
   {
     id: 'chorus',
     name: 'Хорус',
+    optic: 'Двулуче\u00adпреломление',
     about: 'звук шире и гуще',
     knobs: [
       ['rate', 'скорость', 0.1, 8, 'hz'],
@@ -309,6 +389,7 @@ const effects = [
   {
     id: 'phaser',
     name: 'Фейзер',
+    optic: 'Интерференция',
     about: 'плывущий «космический» сдвиг',
     knobs: [
       ['rate', 'скорость', 0.05, 6, 'hz'],
@@ -320,6 +401,7 @@ const effects = [
   {
     id: 'delay',
     name: 'Задержка',
+    optic: 'Отражение',
     about: 'повторы слева и справа',
     knobs: [
       ['time', 'время', 0.05, 1, 'exp'],
@@ -331,6 +413,7 @@ const effects = [
   {
     id: 'reverb',
     name: 'Реверб',
+    optic: 'Рассеяние',
     about: 'зал вокруг звука',
     knobs: [
       ['decay', 'длина', 0.5, 12, 'exp'],

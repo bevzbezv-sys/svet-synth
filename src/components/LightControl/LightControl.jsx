@@ -1,5 +1,6 @@
 import classnames from 'classnames'
 import React, { PureComponent } from 'react'
+import Term from '../Term/Term.jsx'
 
 import Knob from '../Knob/Knob.jsx'
 
@@ -20,7 +21,9 @@ export default class LightControl extends PureComponent {
 
     return (
       <div className="LightControl">
-        <div className="name">{light.name}</div>
+        <div className="name">
+          <Term item={light} />
+        </div>
         <Knob
           value={value}
           label={light.name}

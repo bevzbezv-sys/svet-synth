@@ -4,6 +4,7 @@
 
 @import 'components/StartScreen/StartScreen.css';
 @import 'components/HelpCard/HelpCard.css';
+@import 'components/Term/Term.css';
 @import 'components/PlayButton/PlayButton.css';
 @import 'components/SceneTimeline/SceneTimeline.css';
 @import 'components/Knob/Knob.css';

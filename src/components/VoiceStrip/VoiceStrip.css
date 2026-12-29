@@ -11,9 +11,15 @@
 }
 
 .VoiceStrip .name {
-  font-size: 11px;
-  white-space: nowrap;
+  font-size: 10px;
   color: var(--ink);
+  width: 100%;
+  min-height: 3.6em;
+}
+
+/* Пояснение в скобках — отдельной строкой под названием */
+.VoiceStrip .name .term {
+  display: block;
 }
 
 .VoiceStrip .dot {

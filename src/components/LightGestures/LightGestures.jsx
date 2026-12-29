@@ -3,6 +3,7 @@ import React, { PureComponent } from 'react'
 
 import { pentatonic, rings } from '../../javascript/tunes.js'
 import { clamp } from '../../javascript/utilities.js'
+import Term from '../Term/Term.jsx'
 
 const SECTORS = pentatonic.length
 const STEPS = 16
@@ -288,7 +289,8 @@ export default class LightGestures extends PureComponent {
               y={y + 4}
               className={classnames({ active })}
             >
-              {row.name}
+              {row.optic}
+              <tspan className="term"> ({row.name})</tspan>
             </text>
           )
         })}
@@ -329,16 +331,18 @@ export default class LightGestures extends PureComponent {
         )}
         {touch && compose && touch.cell && (
           <div className="values">
-            <b>{rings.find((r) => r.id === touch.cell.row).name}</b>
+            <b>
+              <Term item={rings.find((r) => r.id === touch.cell.row)} />
+            </b>
             <span>шаг {touch.cell.step + 1} из 16</span>
           </div>
         )}
         {((touch && !compose) || pinch) && (
           <div className="values">
             {touch && touch.note && <b>{touch.note.replace(/\d/, '')}</b>}
-            <span>Свет {Math.round(lights.bright * 100)}%</span>
-            <span>Призма {Math.round(lights.prism * 100)}%</span>
-            <span>Шлейф {Math.round(lights.trail * 100)}%</span>
+            <span>Апертура {Math.round(lights.bright * 100)}%</span>
+            <span>Дисперсия {Math.round(lights.prism * 100)}%</span>
+            <span>Послесвечение {Math.round(lights.trail * 100)}%</span>
           </div>
         )}
         {started && (
@@ -354,8 +358,8 @@ export default class LightGestures extends PureComponent {
         {started && !used && (
           <p className="hint">
             {compose
-              ? 'Тыкай в свет — нота на круге: у центра бас, у края хэт · веди — рисуешь ноты'
-              : 'Касайся света — нота · веди не отпуская — Свет и Призма · колесо или два пальца — Шлейф'}
+              ? 'Тыкай в свет — нота на круге: у центра частота (бас), у края мерцание (хэт) · веди — рисуешь ноты'
+              : 'Касайся света — нота · веди не отпуская — апертура и дисперсия · колесо или два пальца — послесвечение'}
           </p>
         )}
       </div>

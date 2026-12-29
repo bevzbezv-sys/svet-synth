@@ -1,5 +1,6 @@
 import classnames from 'classnames'
 import React, { PureComponent } from 'react'
+import Term from '../Term/Term.jsx'
 
 import { effects } from '../../javascript/tunes.js'
 import SynthKnob from '../SynthKnob/SynthKnob.jsx'
@@ -27,7 +28,9 @@ export default class EffectsPanel extends PureComponent {
                 key={effect.id}
               >
                 <div className="head">
-                  <h4>{effect.name}</h4>
+                  <h4>
+                    <Term item={effect} />
+                  </h4>
                   <button
                     className={classnames('switch', { active: value.on })}
                     aria-pressed={value.on}

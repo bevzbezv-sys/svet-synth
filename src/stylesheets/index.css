@@ -71,7 +71,7 @@
 
 .top {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto auto;
   gap: 10px 18px;
   align-items: center;
 }
@@ -279,7 +279,7 @@
   }
 
   .top {
-    grid-template-columns: auto 1fr auto auto auto;
+    grid-template-columns: auto 1fr auto auto auto auto;
   }
 
   .top .title small {
@@ -435,4 +435,12 @@
     min-height: 34px;
     padding: 5px 12px;
   }
+}
+
+/* Названия-термины длиннее старых: в узких местах переносятся */
+.VoiceStrip .name {
+  text-align: center;
+  line-height: 1.15;
+  hyphens: manual;
+  overflow-wrap: break-word;
 }

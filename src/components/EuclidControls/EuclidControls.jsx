@@ -1,4 +1,5 @@
 import React, { PureComponent } from 'react'
+import Term from '../Term/Term.jsx'
 
 import { rings } from '../../javascript/tunes.js'
 
@@ -14,7 +15,9 @@ export default class EuclidControls extends PureComponent {
       >
         {rings.map((row) => (
           <div className="row" key={row.id}>
-            <span>{row.name}</span>
+            <span>
+              <Term item={row} />
+            </span>
             <button
               aria-label={'Меньше: ' + row.name}
               onClick={() => handleChange(row.id, -1)}

@@ -23,18 +23,19 @@ import SynthPanel from '../components/SynthPanel/SynthPanel.jsx'
 import EffectsPanel from '../components/EffectsPanel/EffectsPanel.jsx'
 import NoteSequencer from '../components/NoteSequencer/NoteSequencer.jsx'
 import LightGestures from '../components/LightGestures/LightGestures.jsx'
+import Term from '../components/Term/Term.jsx'
 
 const tabs = [
   ['play', 'Игра', 'партии, ручки света, общий круг'],
   [
     'synth',
-    'Синтезатор',
+    { optic: 'Источник', name: 'Синтезатор' },
     'осцилляторы → микшер → фильтр → огибающие; клавиши играют выбранным звуком'
   ],
   [
     'effects',
-    'Эффекты',
-    'включай и сочетай: сатурация, восьмибитка, хорус, задержка, реверб…'
+    { optic: 'Рефракция', name: 'Эффекты' },
+    'включай и сочетай; у каждого эффекта есть световой двойник'
   ]
 ]
 
@@ -65,6 +66,11 @@ export default class Container extends PureComponent {
     if (previousState.store.panelOpen !== this.state.store.panelOpen) {
       this.fitCanvas()
     }
+    // Пояснения в скобках прячутся по всей странице, и на свету тоже
+    document.documentElement.classList.toggle(
+      'noTerms',
+      !this.state.store.terms
+    )
   }
 
   componentWillUnmount() {
@@ -173,6 +179,14 @@ export default class Container extends PureComponent {
           Демо
         </button>
         <button
+          className={classnames('pill', 'terms', { active: store.terms })}
+          aria-pressed={store.terms}
+          title="Показать или спрятать привычные названия в скобках"
+          onClick={() => updateStore({ terms: !store.terms })}
+        >
+          ( )
+        </button>
+        <button
           className="round"
           aria-label="Как играть"
           onClick={() => updateStore({ helpOpen: !store.helpOpen })}
@@ -205,7 +219,7 @@ export default class Container extends PureComponent {
             className={classnames({ active: tab === id })}
             onClick={() => updateStore({ tab: id })}
           >
-            {name}
+            {typeof name === 'string' ? name : <Term item={name} />}
           </button>
         ))}
         <button
@@ -214,7 +228,7 @@ export default class Container extends PureComponent {
           title="Только осцилляторы, фильтр и огибающие — без эффектов"
           onClick={actions.toggleClean}
         >
-          Чистый звук
+          <Term item={{ optic: 'Просветление', name: 'Чистый звук' }} />
         </button>
         <span className="hint">{hint}</span>
       </div>
@@ -323,8 +337,8 @@ export default class Container extends PureComponent {
           handleReset={actions.resetTempo}
         />
         <p>
-          тыкай лучи: от центра бас, пэд, звон, бочка, малый, хэт. Пустое кольцо
-          — партия молчит
+          тыкай лучи: кольца от центра — как в списке ниже. Пустое кольцо —
+          партия молчит
         </p>
         <div className="sequencer">
           <RaySequencer

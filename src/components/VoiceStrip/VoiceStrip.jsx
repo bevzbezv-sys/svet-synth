@@ -1,5 +1,6 @@
 import classnames from 'classnames'
 import React, { PureComponent } from 'react'
+import Term from '../Term/Term.jsx'
 
 import { on } from '../../javascript/store.js'
 import Fader from '../Fader/Fader.jsx'
@@ -67,7 +68,9 @@ export default class VoiceStrip extends PureComponent {
             handleChange={this.handleVolume}
           />
         </div>
-        <span className="name">{voice.name}</span>
+        <span className="name">
+          <Term item={voice} />
+        </span>
       </div>
     )
   }
