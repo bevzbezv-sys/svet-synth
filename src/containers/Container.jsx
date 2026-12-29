@@ -186,6 +186,7 @@ export default class Container extends PureComponent {
         <div className="title">
           Свет<small>{this.statusText()}</small>
         </div>
+        {this.renderTabs()}
         <SceneTimeline
           visible={store.mode === 'demo'}
           getPosition={actions.getPosition}
@@ -494,7 +495,6 @@ export default class Container extends PureComponent {
           aria-label="Панель управления"
         >
           {this.renderTop()}
-          {this.renderTabs()}
           <div
             className={classnames('body', { synthTab: store.tab !== 'play' })}
           >

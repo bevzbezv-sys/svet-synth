@@ -32,3 +32,33 @@
   border-color: var(--ink);
   box-shadow: var(--glow);
 }
+
+/* Заголовок свёрнутой панели «Лучи» */
+.EuclidControls .toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.EuclidControls .toggle i {
+  font-style: normal;
+  width: 24px;
+  text-align: center;
+  color: var(--dim);
+}
+
+.EuclidControls .toggle .term {
+  color: var(--dim);
+}
+
+.EuclidControls .toggle + .row {
+  margin-top: 6px;
+}

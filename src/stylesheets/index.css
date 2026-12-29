@@ -543,3 +543,60 @@
   align-self: start;
   min-height: 0;
 }
+
+/* Вкладки живут в шапке панели, между названием и кнопками справа:
+   так нет пустой полосы. Линия сцен Демо — отдельной строкой под шапкой */
+.top .tabs {
+  margin-top: 0;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.top .tabs button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Подсказка вкладки в шапке не помещается — обрезанной она только мешает */
+.top .tabs .hint {
+  display: none;
+}
+
+.top .SceneTimeline {
+  grid-column: 1 / -1;
+  order: 10;
+}
+
+.top .SceneTimeline:not(.visible) {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .top .tabs {
+    grid-column: 1 / -1;
+    order: 9;
+  }
+}
+
+/* Подсказка записи — в той же строке, что «Запись» и «с кругом» */
+.RecordControls .hint {
+  flex: 1 1 110px;
+  min-width: 0;
+}
+
+/* Подписи фейдеров: слово не рвётся посередине, при нужде — перенос по слогам */
+.VoiceStrip .name {
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: normal;
+}
+
+@media (max-width: 1250px) {
+  .VoiceStrip .name {
+    font-size: 9px;
+  }
+
+  .VoiceStrip .name .role {
+    font-size: 8px;
+  }
+}
