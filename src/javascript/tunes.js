@@ -253,9 +253,9 @@ const patches = {
   arp: { ...basePatch, aWave: 'triangle', bWave: 'triangle', bSemi: 19, mixA: 1, mixB: 0, cutoff: 2600, res: 0.15, fEnv: 0.3, fA: 0.001, fD: 0.4, fS: 0, fR: 0.5, aA: 0.001, aD: 0.9, aS: 0, aR: 0.8, lfoRate: 5, heat: 0.18, heatTime: 0.005, vol: -7 },
   // Мелодия: долгая нота разгорается за пару секунд
   lead: { ...basePatch, bWave: 'square', bSemi: 12, bFine: 0.1, mixA: 0.8, mixB: 0.3, cutoff: 1100, res: 0.35, fEnv: 0.45, fA: 0.005, fD: 0.45, fS: 0.35, fR: 0.5, aA: 0.01, aD: 0.3, aS: 0.7, aR: 0.6, lfoRate: 5.5, lfoToPitch: true, lfoPitch: 0.12, heat: 0.4, heatTime: 2.5, glide: 0.06, vol: -9 },
-  // Жир: два пилообразных на октаву, острый фильтр, перегруз — плотный бас-лид
+  // Мрак: два пилообразных на октаву, острый фильтр, перегруз — плотный бас-лид
   fat: { ...basePatch, bSemi: -12, bFine: 0.15, mixA: 0.9, mixB: 0.8, drive: 0.35, cutoff: 380, res: 0.45, filterMode: 'sharp', fEnv: 0.6, fA: 0.005, fD: 0.5, fS: 0.35, fR: 0.3, aA: 0.005, aD: 0.4, aS: 0.85, aR: 0.25, glide: 0.04, vol: -9 },
-  // Роскошь: пила и узкий квадрат с расстройкой, мягкий фильтр медленно дышит
+  // Гало: пила и узкий квадрат с расстройкой, мягкий фильтр медленно дышит
   lush: { ...basePatch, bWave: 'square', bPw: 0.3, bFine: 0.45, mixA: 0.7, mixB: 0.6, cutoff: 1400, res: 0.15, fEnv: 0.35, fA: 0.15, fD: 1.2, fS: 0.55, fR: 1.2, aA: 0.25, aD: 1, aS: 0.8, aR: 1.6, lfoRate: 0.4, lfoToFilter: true, lfoFilter: 0.15, heat: 0.15, heatTime: 3, vol: -12 }
 }
 
@@ -266,8 +266,8 @@ const presetNames = {
   pad: 'Пэд',
   bass: 'Бас',
   arp: 'Звон',
-  fat: 'Жир',
-  lush: 'Роскошь'
+  fat: 'Мрак',
+  lush: 'Гало'
 }
 
 // Панель синтезатора: ручка — [ключ патча, подпись, от, до, шкала].
