@@ -34,9 +34,8 @@ const QUALITY = [
   { dpr: 1, scene: 0.8, grid: 0.75 }
 ]
 let quality = 0
-// Глубина: дымка, расфокус, ореол и виньетка (0 — плоско, 1 — объём).
-// Объём пока пробуется в отдельном артефакте
-const DEPTH = 0
+// Глубина: дымка, расфокус, ореол и виньетка (0 — плоско, 1 — объём)
+const DEPTH = 1
 
 const pace = { time: 0, frames: 0 }
 let scene, feedbackA, feedbackB
