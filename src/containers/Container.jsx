@@ -80,7 +80,10 @@ export default class Container extends PureComponent {
   }
 
   componentDidUpdate(previousProps, previousState) {
-    if (previousState.store.panelOpen !== this.state.store.panelOpen) {
+    if (
+      previousState.store.panelOpen !== this.state.store.panelOpen ||
+      previousState.store.started !== this.state.store.started
+    ) {
       this.fitCanvas()
       this.wake()
     }
@@ -105,8 +108,10 @@ export default class Container extends PureComponent {
   }
 
   fitCanvas = () => {
-    const { panelOpen } = getStore()
-    const height = panelOpen ? this.panel.current.offsetHeight + 'px' : '0px'
+    // До входа панели нет: свет на весь экран, за названием
+    const { panelOpen, started } = getStore()
+    const height =
+      panelOpen && started ? this.panel.current.offsetHeight + 'px' : '0px'
     document.documentElement.style.setProperty('--panel-height', height)
     resizeVisual()
   }
@@ -491,7 +496,9 @@ export default class Container extends PureComponent {
 
         <section
           ref={this.panel}
-          className={classnames('panel', { hidden: !store.panelOpen })}
+          className={classnames('panel', {
+            hidden: !store.panelOpen || !store.started
+          })}
           aria-label="Панель управления"
         >
           {this.renderTop()}

@@ -586,9 +586,12 @@
 
 /* Подписи фейдеров: слово не рвётся посередине, при нужде — перенос по слогам */
 .VoiceStrip .name {
-  hyphens: auto;
-  -webkit-hyphens: auto;
+  /* подпись может чуть заходить в промежуток между полосами,
+     чтобы длинные слова («Плотность», «Пульсация») не переносились */
+  width: calc(100% + 8px);
+  margin: 0 -4px;
   overflow-wrap: normal;
+  hyphens: manual;
 }
 
 @media (max-width: 1250px) {

@@ -28,7 +28,7 @@ export default class EuclidControls extends PureComponent {
           <span>
             Лучи<span className="term"> (сколько нот в кольце)</span>
           </span>
-          <i>{open ? '−' : '+'}</i>
+          <i className={open ? 'lit' : ''} aria-hidden="true" />
         </button>
         {open &&
           rings.map((row) => (

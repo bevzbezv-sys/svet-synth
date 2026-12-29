@@ -1,7 +1,8 @@
 import classnames from 'classnames'
 import React, { PureComponent } from 'react'
 
-// Первый экран: браузер даёт включить звук только после нажатия
+// Первый экран: браузер даёт включить звук только после нажатия.
+// Фон прозрачный — за названием уже живёт настоящая иллюминация
 export default class StartScreen extends PureComponent {
   buttonText() {
     const { loading, loadError } = this.props
@@ -15,9 +16,6 @@ export default class StartScreen extends PureComponent {
 
     return (
       <section className={classnames('StartScreen', { hidden: started })}>
-        {/* Точка и лучи за названием — как свет, который вот-вот родится */}
-        <i className="glow" aria-hidden="true" />
-        <i className="rays" aria-hidden="true" />
         <div>
           <h1>Свет</h1>
           <p>

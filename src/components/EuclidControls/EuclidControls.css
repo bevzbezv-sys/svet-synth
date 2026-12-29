@@ -48,11 +48,24 @@
   color: var(--ink);
 }
 
+.EuclidControls .toggle {
+  padding-right: 14px;
+}
+
+/* Точка-лампочка: панель свёрнута — тусклая, развёрнута — горит */
 .EuclidControls .toggle i {
-  font-style: normal;
-  width: 24px;
-  text-align: center;
-  color: var(--dim);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3a3639;
+  transition:
+    background 0.3s,
+    box-shadow 0.3s;
+}
+
+.EuclidControls .toggle i.lit {
+  background: #fff;
+  box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.8);
 }
 
 .EuclidControls .toggle .term {

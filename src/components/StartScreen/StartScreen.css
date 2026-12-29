@@ -2,10 +2,17 @@
   position: fixed;
   inset: 0;
   display: grid;
-  place-items: center;
-  background: #000;
+  /* Текст ниже центра: в центре экрана — сам свет, его не закрываем */
+  place-items: end center;
+  padding-bottom: clamp(32px, 12vh, 140px);
+  /* Сквозь затемнение видна сама иллюминация — точка, из которой всё растёт */
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 0%,
+    rgba(0, 0, 0, 0.35) 55%,
+    rgba(0, 0, 0, 0.75) 100%
+  );
   z-index: 10;
-  overflow: hidden;
   transition: opacity 0.8s;
 }
 
@@ -15,49 +22,11 @@
 }
 
 .StartScreen div {
-  position: relative;
   text-align: center;
   padding: 24px;
 }
 
-/* Точка за названием: дышит, как свет перед первым звуком */
-.StartScreen .glow {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 70vmin;
-  height: 70vmin;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(190, 200, 255, 0.07) 22%,
-    rgba(255, 190, 220, 0.03) 42%,
-    transparent 65%
-  );
-  animation: startBreath 6s ease-in-out infinite;
-}
-
-/* Лучи: еле видные, медленно поворачиваются — как в визуале */
-.StartScreen .rays {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 140vmax;
-  height: 140vmax;
-  transform: translate(-50%, -50%);
-  background: repeating-conic-gradient(
-    from 0deg,
-    rgba(255, 255, 255, 0.035) 0deg 1.2deg,
-    transparent 1.2deg 15deg
-  );
-  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 45%);
-  mask-image: radial-gradient(circle, #000 0%, transparent 45%);
-  animation: startTurn 80s linear infinite;
-}
-
-/* Название светится и чуть расходится цветами, как в призме */
+/* Название — мягкий ореол, как свет точки */
 .StartScreen h1 {
   font-weight: 800;
   font-size: clamp(40px, 8vw, 72px);
@@ -65,18 +34,19 @@
   margin: 0 0 14px;
   letter-spacing: -0.02em;
   color: #fff;
-  animation: startDispersion 6s ease-in-out infinite;
+  text-shadow: 0 0 24px rgba(255, 255, 255, 0.35);
+  animation: startBreath 7s ease-in-out infinite;
 }
 
 .StartScreen p {
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.66);
   margin: 0 auto 32px;
   max-width: 34ch;
   font-size: 16px;
   line-height: 1.5;
 }
 
-/* Кнопка — светящееся кольцо с точкой, как кнопки на панели */
+/* Кнопка — как кнопки на панели: кольцо и горящая точка */
 .StartScreen button {
   display: inline-flex;
   align-items: center;
@@ -84,19 +54,14 @@
   border-radius: 999px;
   padding: 14px 32px;
   min-height: 48px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(0, 0, 0, 0.35);
   color: #fff;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow:
-    -1.5px 0 6px rgba(255, 80, 120, 0.35),
-    1.5px 0 6px rgba(90, 160, 255, 0.35),
-    0 0 26px rgba(255, 255, 255, 0.25);
-  animation: startHalo 6s ease-in-out infinite;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.15);
   transition:
     background 0.3s,
-    box-shadow 0.3s;
+    border-color 0.3s;
 }
 
 .StartScreen button::before {
@@ -105,61 +70,22 @@
   height: 6px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.8);
 }
 
 .StartScreen button:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #fff;
 }
 
 @keyframes startBreath {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: translate(-50%, -50%) scale(0.92);
-  }
   50% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.06);
-  }
-}
-
-@keyframes startTurn {
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-@keyframes startDispersion {
-  0%,
-  100% {
-    text-shadow:
-      -1px 0 rgba(255, 70, 110, 0.45),
-      1px 0 rgba(80, 150, 255, 0.45),
-      0 0 18px rgba(255, 255, 255, 0.35);
-  }
-  50% {
-    text-shadow:
-      -3px 0 rgba(255, 70, 110, 0.55),
-      3px 0 rgba(80, 150, 255, 0.55),
-      0 0 40px rgba(255, 255, 255, 0.6);
-  }
-}
-
-@keyframes startHalo {
-  50% {
-    box-shadow:
-      -2.5px 0 10px rgba(255, 80, 120, 0.45),
-      2.5px 0 10px rgba(90, 160, 255, 0.45),
-      0 0 46px rgba(255, 255, 255, 0.4);
+    text-shadow: 0 0 36px rgba(255, 255, 255, 0.55);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .StartScreen .glow,
-  .StartScreen .rays,
-  .StartScreen h1,
-  .StartScreen button {
+  .StartScreen h1 {
     animation: none;
   }
 }
