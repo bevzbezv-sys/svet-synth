@@ -15,12 +15,14 @@ export default class StartScreen extends PureComponent {
 
     return (
       <section className={classnames('StartScreen', { hidden: started })}>
+        {/* Точка и лучи за названием — как свет, который вот-вот родится */}
+        <i className="glow" aria-hidden="true" />
+        <i className="rays" aria-hidden="true" />
         <div>
           <h1>Свет</h1>
           <p>
-            Инструмент, у которого звук и свет — одно целое. В темноте горит
-            точка: ставь ноты на круг или касайся света — он разгорается от
-            музыки, ручки света меняют и картинку, и звук.
+            Из ничего рождается свет, а вместе с ним — звук. Твоё прикосновение
+            даёт свету жизнь, а музыке — возможность прорваться из пустоты.
           </p>
           <button onClick={handleEnter}>{this.buttonText()}</button>
         </div>
