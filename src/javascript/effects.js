@@ -71,24 +71,30 @@ class EffectsChain {
     this.makeup = new Tone.Gain(1)
 
     // Сатурация с миксом: сухой и насыщенный сигнал смешиваются
-    this.input.connect(this.saturationDry)
-    this.input.connect(this.saturation)
+    this.saturationIn = new Tone.Gain(1)
+    this.saturationIn.connect(this.saturationDry)
+    this.saturationIn.connect(this.saturation)
     this.saturation.connect(this.saturationWet)
     this.saturationDry.connect(this.saturationOut)
     this.saturationWet.connect(this.saturationOut)
 
-    Tone.connectSeries(this.saturationOut, this.crusher, this.ring.input)
-    Tone.connectSeries(
-      this.ring.output,
-      this.chorus,
-      this.phaser,
-      this.delay,
-      this.reverb,
-      ...this.eq,
-      this.compressor,
-      this.makeup,
-      this.output
-    )
+    // Звено цепочки: вход и выход. Выключенные эффекты не стоят в цепочке
+    // и не считаются — так компьютеру легче, звук не лагает
+    Tone.connectSeries(...this.eq)
+    this.compressor.connect(this.makeup)
+    this.stages = [
+      ['saturation', this.saturationIn, this.saturationOut],
+      ['crusher', this.crusher, this.crusher],
+      ['ring', this.ring.input, this.ring.output],
+      ['chorus', this.chorus, this.chorus],
+      ['phaser', this.phaser, this.phaser],
+      ['delay', this.delay, this.delay],
+      ['reverb', this.reverb, this.reverb],
+      ['eq', this.eq[0], this.eq[3]],
+      ['compressor', this.compressor, this.makeup]
+    ]
+    this.route = null
+    this.reroute(() => false)
 
     this.lastDecay = 4
   }
@@ -97,10 +103,27 @@ class EffectsChain {
     return this.reverb.ready
   }
 
+  reroute(on) {
+    const active = this.stages.filter(([id]) => on(id))
+    const route = active.map(([id]) => id).join(',')
+    if (route === this.route) return
+    this.route = route
+
+    this.input.disconnect()
+    this.stages.forEach(([, , out]) => out.disconnect())
+    let previous = this.input
+    active.forEach(([, input, out]) => {
+      previous.connect(input)
+      previous = out
+    })
+    previous.connect(this.output)
+  }
+
   // state — настройки эффектов из store; clean — «Чистый звук»
   apply(state, clean) {
     const on = (id) => !clean && state[id].on
     const ramp = (param, value) => param.rampTo(value, 0.05)
+    this.reroute(on)
 
     const saturation = state.saturation
     this.saturation.curve = new Float32Array(

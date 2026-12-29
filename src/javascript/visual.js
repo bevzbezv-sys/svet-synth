@@ -110,7 +110,7 @@ function setupTarget(target, w, h) {
 // Размер холста: визуал занимает место над панелью
 function resizeVisual() {
   if (!gl) return
-  const dpr = Math.min(devicePixelRatio || 1, 2)
+  const dpr = Math.min(devicePixelRatio || 1, 1.5)
   const w = canvas.clientWidth
   const h = canvas.clientHeight
   if (!w || !h) return

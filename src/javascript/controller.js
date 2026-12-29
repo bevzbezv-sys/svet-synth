@@ -127,10 +127,10 @@ async function buildAudio() {
   // Клавиши (lead) играют тем звуком, который открыт на панели синтезатора
   const patchStore = getPatchStore()
   const synths = {
-    pad: new PolySynth(patchStore.pad, 8, padDuck),
+    pad: new PolySynth(patchStore.pad, 6, padDuck),
     bass: new PolySynth(patchStore.bass, 2, bassDuck),
-    arp: new PolySynth(patchStore.arp, 6, channels.arp),
-    lead: new PolySynth(patchStore[getStore().editing], 8, channels.lead)
+    arp: new PolySynth(patchStore.arp, 4, channels.arp),
+    lead: new PolySynth(patchStore[getStore().editing], 6, channels.lead)
   }
 
   // Барабаны: зал для «Шлейфа», перегруз для «Удара»
@@ -579,12 +579,12 @@ function noteOn(note) {
   const played = shiftNote(note)
   heldKeys.set(note, {
     played,
-    startedAt: Tone.now(),
+    startedAt: Tone.immediate(),
     recordTicks: recording && playing ? Tone.getTransport().ticks : null
   })
   if (!getVoice('lead').on) return
 
-  audio.synths.lead.triggerAttack(played, Tone.now(), 0.8)
+  audio.synths.lead.triggerAttack(played, Tone.immediate(), 0.8)
   noteLight()
   emit('flash', 'lead')
 }
@@ -596,7 +596,7 @@ function noteOff(note) {
   heldKeys.delete(note)
   if (!audio) return
 
-  audio.synths.lead.triggerRelease(key.played, Tone.now())
+  audio.synths.lead.triggerRelease(key.played, Tone.immediate())
   if (key.recordTicks !== null) recordNote(note, key)
 }
 
@@ -615,7 +615,7 @@ function noteLight() {
 function getHeat() {
   if (!audio || !heldKeys.size) return 0
   const patch = audio.synths.lead.patch
-  const now = Tone.now()
+  const now = Tone.immediate()
   let heat = 0
   heldKeys.forEach((key) => {
     const grow = Math.min(
