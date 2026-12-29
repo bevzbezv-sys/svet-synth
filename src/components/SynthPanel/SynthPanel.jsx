@@ -73,7 +73,16 @@ export default class SynthPanel extends PureComponent {
   }
 
   render() {
-    const { editing, handleEditing, handleReset } = this.props
+    const {
+      editing,
+      handleEditing,
+      handleReset,
+      customSounds = [],
+      handleSave,
+      handleRename,
+      handleRemove
+    } = this.props
+    const custom = customSounds.find((sound) => sound.id === editing)
 
     return (
       <div className="SynthPanel">
@@ -88,6 +97,45 @@ export default class SynthPanel extends PureComponent {
               {name}
             </button>
           ))}
+          {customSounds.map((sound) => (
+            <button
+              key={sound.id}
+              className={classnames('custom', {
+                active: sound.id === editing
+              })}
+              onClick={() => handleEditing(sound.id)}
+            >
+              {sound.name}
+            </button>
+          ))}
+          {customSounds.length < 6 && (
+            <button
+              className="save"
+              title="Сохранить то, что накручено, как свой звук"
+              onClick={handleSave}
+            >
+              + Сохранить
+            </button>
+          )}
+          {custom && (
+            <span className="customEdit">
+              <input
+                value={custom.name}
+                aria-label="Название своего звука"
+                maxLength={16}
+                onChange={(e) => handleRename(custom.id, e.target.value)}
+                onKeyDown={(e) => e.stopPropagation()}
+                onKeyUp={(e) => e.stopPropagation()}
+              />
+              <button
+                className="remove"
+                aria-label={'Удалить звук: ' + custom.name}
+                onClick={() => handleRemove(custom.id)}
+              >
+                ×
+              </button>
+            </span>
+          )}
           <button className="reset" onClick={handleReset}>
             Сброс звука
           </button>

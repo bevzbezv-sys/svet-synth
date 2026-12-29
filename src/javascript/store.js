@@ -32,6 +32,8 @@ let store = {
   sequencerMode: 'off',
   sequencerRate: 2,
   editing: 'lead',
+  // Свои звуки: накрутила ручками — сохранила. { id, name, base }
+  customSounds: [],
   patchVersion: 0,
   effects: Object.fromEntries(
     effects.map((effect) => [effect.id, { ...effect.value }])

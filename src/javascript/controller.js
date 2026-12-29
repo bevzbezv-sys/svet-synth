@@ -1031,12 +1031,24 @@ function trackLight(track, seconds) {
   emit('flash', 'lead')
 }
 
+// Имя звука: голос группы или свой звук
+function soundName(id) {
+  const custom = getStore().customSounds.find((sound) => sound.id === id)
+  return custom ? custom.name : presetNames[id]
+}
+
+// Свой звук звучит каналом и светом того голоса, из которого его накрутили
+function soundBase(id) {
+  const custom = getStore().customSounds.find((sound) => sound.id === id)
+  return custom ? custom.base : id
+}
+
 // Сводка для интерфейса: чипы дорожек
 function publishTracks() {
   updateStore({
-    tracks: tracks.map(({ id, sound, notes, muted }) => ({
+    tracks: tracks.map(({ id, name, notes, muted }) => ({
       id,
-      name: presetNames[sound],
+      name,
       count: notes.length,
       muted,
       // где ноты стоят на круге из четырёх тактов (доли от 0 до 1)
@@ -1056,11 +1068,12 @@ function trackForRecording() {
   if (existing) return existing
   if (tracks.length >= MAX_TRACKS) return null
 
-  const route = trackRoutes[editing] || 'lead'
+  const route = trackRoutes[soundBase(editing)] || 'lead'
   const patch = structuredClone(getPatchStore()[editing])
   const track = {
     id: ++trackCount,
     sound: editing,
+    name: soundName(editing),
     route,
     patch,
     synth: new PolySynth(patch, 6, audio.channels[route]),
@@ -1244,10 +1257,54 @@ function setPatchParam(key, value) {
   updateStore({ patchVersion: patchVersion + 1 })
 }
 
+// СВОИ ЗВУКИ
+
+const MAX_CUSTOM = 6
+let customCount = 0
+// Каким был свой звук в момент сохранения — к этому его и сбрасывает «Сброс»
+const customOriginals = {}
+
+// Сохранить то, что сейчас накручено, как новый звук клавиш
+function saveSound() {
+  const { editing, customSounds } = getStore()
+  if (customSounds.length >= MAX_CUSTOM) return
+  const id = 'custom' + ++customCount
+  const patch = structuredClone(getPatchStore()[editing])
+  getPatchStore()[id] = patch
+  customOriginals[id] = structuredClone(patch)
+  updateStore({
+    customSounds: [
+      ...customSounds,
+      { id, name: 'Свой ' + customCount, base: soundBase(editing) }
+    ]
+  })
+  setEditing(id)
+}
+
+function renameSound(id, name) {
+  updateStore({
+    customSounds: getStore().customSounds.map((sound) =>
+      sound.id === id ? { ...sound, name: name.slice(0, 16) } : sound
+    )
+  })
+}
+
+// Удалить свой звук. Записанные им дорожки остаются: у них свой снимок звука
+function removeSound(id) {
+  const { editing, customSounds } = getStore()
+  updateStore({ customSounds: customSounds.filter((sound) => sound.id !== id) })
+  delete getPatchStore()[id]
+  delete customOriginals[id]
+  if (editing === id) setEditing('lead')
+}
+
 function resetPatch() {
   const { editing, patchVersion } = getStore()
   const patch = getPatchStore()[editing]
-  Object.assign(patch, structuredClone(patches[editing]))
+  Object.assign(
+    patch,
+    structuredClone(patches[editing] || customOriginals[editing])
+  )
   applyPatch(patch)
   updateStore({ patchVersion: patchVersion + 1 })
 }
@@ -1309,6 +1366,10 @@ export {
   shiftTrack,
   getLoopProgress,
   cycleGlow,
+  saveSound,
+  renameSound,
+  removeSound,
+  soundName,
   toggleClean,
   setEditing,
   setPatchParam,

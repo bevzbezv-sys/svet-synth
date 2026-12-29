@@ -3,7 +3,7 @@ import React, { PureComponent } from 'react'
 
 import { getStore, subscribe, updateStore } from '../javascript/store.js'
 import { getPatchStore } from '../javascript/store.js'
-import { lights, pentatonic, piano, presetNames } from '../javascript/tunes.js'
+import { lights, pentatonic, piano } from '../javascript/tunes.js'
 import { parts } from '../javascript/arrangement.js'
 import { startVisual, resizeVisual } from '../javascript/visual.js'
 
@@ -115,6 +115,8 @@ export default class Container extends PureComponent {
   // работает в любой раскладке
   handleKeyDown = (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey) return
+    // Пишешь название звука — клавиши не играют ноты
+    if (e.target.tagName === 'INPUT') return
 
     const { keyMode } = getStore()
     const { actions } = this.props
@@ -333,7 +335,7 @@ export default class Container extends PureComponent {
           tracks={store.tracks}
           recordingTrack={store.recordingTrack}
           note={store.recordNote}
-          sound={presetNames[store.editing]}
+          sound={actions.soundName(store.editing)}
           handleToggle={actions.toggleRecording}
           handleCircle={actions.toggleRecordCircle}
           handleTrack={actions.toggleTrack}
@@ -412,6 +414,10 @@ export default class Container extends PureComponent {
             version: store.patchVersion
           }}
           handleEditing={actions.setEditing}
+          customSounds={store.customSounds}
+          handleSave={actions.saveSound}
+          handleRename={actions.renameSound}
+          handleRemove={actions.removeSound}
           handleParam={actions.setPatchParam}
           handleReset={actions.resetPatch}
         />

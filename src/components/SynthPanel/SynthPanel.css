@@ -111,3 +111,34 @@
 .SynthPanel .target.off .SynthKnob {
   opacity: 0.4;
 }
+
+/* Свои звуки: кнопка сохранения и поле с названием активного звука */
+.SynthPanel .presets .save {
+  border-style: dashed;
+}
+
+.SynthPanel .customEdit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 4px 2px 12px;
+}
+
+.SynthPanel .customEdit input {
+  width: 9em;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.SynthPanel .customEdit .remove {
+  border: 0;
+  color: var(--dim);
+  min-height: 0;
+  padding: 2px 8px;
+}
