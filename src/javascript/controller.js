@@ -842,7 +842,11 @@ function bandLevel(low, high) {
   return 20 * Math.log10(sum / count + 1e-9)
 }
 
+// Для проверок: доступ к звуковому графу
+const getAudio = () => audio
+
 export {
+  getAudio,
   enter,
   togglePlay,
   setDemo,

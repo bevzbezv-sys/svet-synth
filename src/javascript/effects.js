@@ -5,9 +5,23 @@ import * as Tone from 'tone'
 // → эквалайзер → компрессор. Выключенный эффект пропускает звук как есть
 
 // Сатурация «как пульт 70-х»: мягкое насыщение, чётные и нечётные гармоники
-function saturationCurve(drive) {
-  const k = 1 + drive * 12
-  return (x) => Math.tanh(k * x + 0.15 * drive * x * x) / Math.tanh(k)
+// Сигнал на входе тихий, поэтому перед кривой его разгоняем: чем больше
+// драйв, тем сильнее разгон и тем заметнее грязь
+const saturationCurve = (x) => Math.tanh(x + 0.2 * x * x)
+const saturationPush = (drive) => 1.5 + drive * 30
+
+// Насыщенный сигнал громче или тише сухого — подбираем выравнивание
+// на тестовой синусоиде с типичной громкостью синтезатора
+function saturationLevel(drive) {
+  const push = saturationPush(drive)
+  let dry = 0
+  let wet = 0
+  for (let i = 0; i < 256; i++) {
+    const x = 0.05 * Math.sin((i / 256) * Math.PI * 2)
+    dry += x * x
+    wet += saturationCurve(push * x) ** 2
+  }
+  return Math.sqrt(dry / wet)
 }
 
 // Кольцевая модуляция: звук умножается на синус, получается металл
@@ -37,12 +51,20 @@ class EffectsChain {
     this.input = new Tone.Gain(1)
     this.output = new Tone.Gain(1)
 
-    this.saturation = new Tone.WaveShaper(saturationCurve(0.4), 2048)
+    this.saturationPush = new Tone.Gain(saturationPush(0.4) / 4)
+    this.saturation = new Tone.WaveShaper((u) => saturationCurve(u * 4), 4096)
     this.saturation.oversample = '2x'
+    this.saturationPush.connect(this.saturation)
     this.saturationDry = new Tone.Gain(1)
     this.saturationWet = new Tone.Gain(0)
     this.saturationOut = new Tone.Gain(1)
+    // Восьмибитка считает ступеньки от полной громкости, а наш сигнал тихий:
+    // без разгона на малых битах она просто глушила звук
+    this.crusherIn = new Tone.Gain(8)
     this.crusher = new Tone.BitCrusher(5)
+    this.crusherOut = new Tone.Gain(1 / 8)
+    this.crusherIn.connect(this.crusher)
+    this.crusher.connect(this.crusherOut)
     this.ring = new RingModulator()
     this.chorus = new Tone.Chorus({
       frequency: 1.2,
@@ -55,7 +77,18 @@ class EffectsChain {
       baseFrequency: 400
     })
     this.delay = new Tone.PingPongDelay(0.55, 0.4)
-    this.reverb = new Tone.Reverb({ decay: 4, preDelay: 0.02 })
+    // Реверб: сухой и зал смешиваются отдельно. Длинный зал у Tone выходит
+    // примерно на 20 дБ тише сухого звука, поэтому зал подтягиваем
+    this.reverb = new Tone.Reverb({ decay: 4, preDelay: 0.02, wet: 1 })
+    this.reverbIn = new Tone.Gain(1)
+    this.reverbDry = new Tone.Gain(1)
+    this.reverbWet = new Tone.Gain(0)
+    this.reverbOut = new Tone.Gain(1)
+    this.reverbIn.connect(this.reverbDry)
+    this.reverbIn.connect(this.reverb)
+    this.reverb.connect(this.reverbWet)
+    this.reverbDry.connect(this.reverbOut)
+    this.reverbWet.connect(this.reverbOut)
     this.eq = [
       new Tone.Filter({ type: 'lowshelf', frequency: 120 }),
       new Tone.Filter({ type: 'peaking', frequency: 500, Q: 0.9 }),
@@ -73,7 +106,7 @@ class EffectsChain {
     // Сатурация с миксом: сухой и насыщенный сигнал смешиваются
     this.saturationIn = new Tone.Gain(1)
     this.saturationIn.connect(this.saturationDry)
-    this.saturationIn.connect(this.saturation)
+    this.saturationIn.connect(this.saturationPush)
     this.saturation.connect(this.saturationWet)
     this.saturationDry.connect(this.saturationOut)
     this.saturationWet.connect(this.saturationOut)
@@ -84,12 +117,12 @@ class EffectsChain {
     this.compressor.connect(this.makeup)
     this.stages = [
       ['saturation', this.saturationIn, this.saturationOut],
-      ['crusher', this.crusher, this.crusher],
+      ['crusher', this.crusherIn, this.crusherOut],
       ['ring', this.ring.input, this.ring.output],
       ['chorus', this.chorus, this.chorus],
       ['phaser', this.phaser, this.phaser],
       ['delay', this.delay, this.delay],
-      ['reverb', this.reverb, this.reverb],
+      ['reverb', this.reverbIn, this.reverbOut],
       ['eq', this.eq[0], this.eq[3]],
       ['compressor', this.compressor, this.makeup]
     ]
@@ -111,6 +144,7 @@ class EffectsChain {
 
     this.input.disconnect()
     this.stages.forEach(([, , out]) => out.disconnect())
+    // reverb и сатурация внутри стадии соединены навсегда — их не трогаем
     let previous = this.input
     active.forEach(([, input, out]) => {
       previous.connect(input)
@@ -126,16 +160,14 @@ class EffectsChain {
     this.reroute(on)
 
     const saturation = state.saturation
-    this.saturation.curve = new Float32Array(
-      Array.from({ length: 2048 }, (_, i) =>
-        saturationCurve(saturation.drive)((i / 2047) * 2 - 1)
-      )
-    )
-    // Насыщенный сигнал громче сухого: подтягиваем, чтобы драйв менял
-    // характер, а не только громкость
+    // Драйв меняет характер, а не громкость: насыщенный сигнал выравниваем
+    ramp(this.saturationPush.gain, saturationPush(saturation.drive) / 4)
     const saturationMix = on('saturation') ? saturation.mix : 0
     ramp(this.saturationDry.gain, 1 - saturationMix)
-    ramp(this.saturationWet.gain, saturationMix / (1 + saturation.drive * 4))
+    ramp(
+      this.saturationWet.gain,
+      saturationMix * saturationLevel(saturation.drive)
+    )
 
     this.crusher.bits.value = state.crusher.bits
     this.crusher.wet.value = on('crusher') ? state.crusher.mix : 0
@@ -162,7 +194,9 @@ class EffectsChain {
         this.reverb.decay = this.lastDecay
       }, 250)
     }
-    this.reverb.wet.value = on('reverb') ? state.reverb.mix : 0
+    const reverbMix = on('reverb') ? state.reverb.mix : 0
+    ramp(this.reverbDry.gain, 1 - reverbMix * 0.5)
+    ramp(this.reverbWet.gain, reverbMix * 6)
 
     const eq = state.eq
     ;[eq.low, eq.lowMid, eq.highMid, eq.high].forEach((gain, i) => {
