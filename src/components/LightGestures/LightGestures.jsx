@@ -352,7 +352,7 @@ export default class LightGestures extends PureComponent {
             onClick={handleMode}
             aria-pressed={compose}
           >
-            {compose ? 'Свет сочиняет' : 'Свет играет'}
+            {compose ? 'Светопись' : 'Сияние'}
             <span className="key"> · L</span>
           </button>
         )}
