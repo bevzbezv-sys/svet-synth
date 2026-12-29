@@ -507,3 +507,36 @@
   hyphens: manual;
   overflow-wrap: break-word;
 }
+
+/* Фейдеры: подписи всех партий начинаются на одной линии, даже если
+   у одной название в две строки (общая сетка для всех полос) */
+.voices .strips {
+  grid-template-rows: auto auto auto;
+  align-content: start;
+}
+
+/* Подписи стоят сразу под фейдерами, а не у нижнего края экрана */
+@media (min-width: 1001px) {
+  .voices .strips {
+    flex: none;
+  }
+
+  .VoiceStrip .faderWrap {
+    height: auto;
+    min-height: 0;
+  }
+
+  .VoiceStrip .Fader {
+    height: 260px;
+  }
+}
+
+.voices .strips .VoiceStrip {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
+.voices .strips .VoiceStrip .name {
+  align-self: start;
+  min-height: 0;
+}
