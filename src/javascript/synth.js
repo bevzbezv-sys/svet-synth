@@ -67,8 +67,15 @@ class SynthVoice {
   }
 
   apply(patch) {
-    this.oscA.set(waveType(patch.aWave, patch.aPw))
-    this.oscB.set(waveType(patch.bWave, patch.bPw))
+    // Форму волны и крутизну фильтра меняем, только если они правда
+    // поменялись: Tone пересоздаёт для этого звуковые узлы, а это
+    // дорого и даёт щелчки и лаги, если делать так десять раз в секунду
+    this.changed('oscA', waveType(patch.aWave, patch.aPw), (v) =>
+      this.oscA.set(v)
+    )
+    this.changed('oscB', waveType(patch.bWave, patch.bPw), (v) =>
+      this.oscB.set(v)
+    )
     this.mixA.gain.value = patch.mixA * 0.5
     this.mixB.gain.value = patch.mixB * 0.5
     this.mixNoise.gain.value = patch.mixNoise * 0.5
@@ -77,23 +84,40 @@ class SynthVoice {
 
     // Мягкий фильтр — плавный и музыкальный, острый — резкий, «прорезает»
     const sharp = patch.filterMode === 'sharp'
-    this.filter.rolloff = sharp ? -24 : -12
+    this.changed('rolloff', sharp ? -24 : -12, (v) => {
+      this.filter.rolloff = v
+    })
     this.filter.Q.value = 0.5 + patch.res * (sharp ? 20 : 9)
 
-    this.filterEnvelope.set({
-      attack: patch.fA,
-      decay: patch.fD,
-      sustain: patch.fS,
-      release: patch.fR
-    })
-    this.amp.set({
-      attack: patch.aA,
-      decay: patch.aD,
-      sustain: patch.aS,
-      release: patch.aR
-    })
+    this.changed(
+      'filterEnvelope',
+      [patch.fA, patch.fD, patch.fS, patch.fR],
+      () =>
+        this.filterEnvelope.set({
+          attack: patch.fA,
+          decay: patch.fD,
+          sustain: patch.fS,
+          release: patch.fR
+        })
+    )
+    this.changed('amp', [patch.aA, patch.aD, patch.aS, patch.aR], () =>
+      this.amp.set({
+        attack: patch.aA,
+        decay: patch.aD,
+        sustain: patch.aS,
+        release: patch.aR
+      })
+    )
     // Призма разводит осцилляторы A и B
     this.oscB.detune.value = patch.bFine * 40 + this.synth.prism * 25
+  }
+
+  changed(key, value, set) {
+    if (!this.last) this.last = {}
+    const text = JSON.stringify(value)
+    if (this.last[key] === text) return
+    this.last[key] = text
+    set(value)
   }
 
   // Нота началась: осцилляторы на нужную высоту, огибающие пошли
@@ -221,7 +245,8 @@ class PolySynth {
   apply() {
     const patch = this.patch
     const random = patch.lfoShape === 'random'
-    if (!random) this.lfo.type = patch.lfoShape
+    if (!random && this.lfo.type !== patch.lfoShape)
+      this.lfo.type = patch.lfoShape
     this.lfo.frequency.value = patch.lfoRate
     this.randomClock.frequency.value = patch.lfoRate
     this.lfoWave.gain.value = random ? 0 : 1

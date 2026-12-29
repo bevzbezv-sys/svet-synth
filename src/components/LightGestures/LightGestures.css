@@ -164,3 +164,36 @@
   background: var(--ink);
   color: #000;
 }
+
+/* Яркость фона: три точки — сколько горит, столько света */
+.LightGestures .glow {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.LightGestures .glow i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.LightGestures .glow i:first-of-type {
+  margin-left: 3px;
+}
+
+.LightGestures .glow i.on {
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+}

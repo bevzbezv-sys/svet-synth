@@ -356,6 +356,22 @@ export default class LightGestures extends PureComponent {
             <span className="key"> · L</span>
           </button>
         )}
+        {started && (
+          <button
+            className="glow"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={this.props.handleGlow}
+            aria-label={
+              'Яркость света: ' + Math.round(this.props.glow * 100) + '%'
+            }
+            title="Яркость картинки света, звук не меняется"
+          >
+            Яркость
+            {[1, 0.6, 0.3].map((level) => (
+              <i key={level} className={this.props.glow >= level ? 'on' : ''} />
+            ))}
+          </button>
+        )}
         {started && !used && (
           <p className="hint explain">
             {compose

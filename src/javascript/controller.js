@@ -83,12 +83,19 @@ async function enter() {
 
 async function buildAudio() {
   const limiter = new Tone.Limiter(-1).toDestination()
-  const master = new Tone.Compressor({
+  const compressor = new Tone.Compressor({
     threshold: -18,
     ratio: 3,
     attack: 0.01,
     release: 0.2
   }).connect(new Tone.Gain(1.7).connect(limiter))
+  // Срез самого низа (ниже ~38 Гц): такие частоты маленькие динамики
+  // ноутбука и телефона не играют, а только хрипят и «пердят»
+  const master = new Tone.Filter({
+    type: 'highpass',
+    frequency: 38,
+    rolloff: -24
+  }).connect(compressor)
   Tone.getDestination().volume.value = -2
 
   // Анализ звука, как audioAnalysis в TouchDesigner. Свет слушает все
@@ -349,7 +356,9 @@ function applyLights() {
   ramp(player('hat').volume, edge(-18, -13))
   ramp(player('hatGhost').volume, edge(-30, -25))
   ramp(player('hatOpen').volume, edge(-21, -16))
-  audio.drive.distortion = punch * 0.7
+  // Перегруз пересчитывает свою кривую при каждом изменении — только по делу
+  const distortion = Math.round(punch * 70) / 100
+  if (audio.drive.distortion !== distortion) audio.drive.distortion = distortion
 
   // Свет — общий свет: от 0 до 30% звук проявляется из тишины.
   // Автобаланс: если всё выкручено, общий уровень чуть опускается
@@ -436,6 +445,14 @@ function setStep(row, step, value) {
 }
 
 // Свет: «играть» — касание играет ноту, «сочинять» — ставит ноты на круг
+// Яркость фона: только картинка, звук не меняется
+const GLOW_LEVELS = [1, 0.6, 0.3]
+
+function cycleGlow() {
+  const index = GLOW_LEVELS.indexOf(getStore().glow)
+  updateStore({ glow: GLOW_LEVELS[(index + 1) % GLOW_LEVELS.length] })
+}
+
 function toggleLightMode() {
   const { lightMode } = getStore()
   updateStore({ lightMode: lightMode === 'play' ? 'compose' : 'play' })
@@ -654,9 +671,26 @@ function stepAutopilot() {
     if (!manual.rings.has(row)) nextPattern[row] = rings[row]
   })
 
-  updateStore({ lights: nextLights, voices: nextVoices, pattern: nextPattern })
-  applyLights()
-  nextVoices.forEach((voice) => applyVoice(voice.id))
+  // Обновляем только то, что правда сдвинулось: меньше перерисовок панели
+  const lightsMoved = Object.keys(nextLights).some(
+    (id) => nextLights[id] !== lights[id]
+  )
+  const movedVoices = nextVoices.filter(
+    (voice, i) => voice !== voices[i] && voice.volume !== voices[i].volume
+  )
+  const ringsMoved = Object.keys(rings).some(
+    (row) =>
+      nextPattern[row] !== pattern[row] &&
+      nextPattern[row].join() !== pattern[row].join()
+  )
+  if (!lightsMoved && !movedVoices.length && !ringsMoved) return
+  updateStore({
+    lights: lightsMoved ? nextLights : lights,
+    voices: movedVoices.length ? nextVoices : voices,
+    pattern: ringsMoved ? nextPattern : pattern
+  })
+  if (lightsMoved) applyLights()
+  movedVoices.forEach((voice) => applyVoice(voice.id))
 }
 
 // Бас — мотор света: пока его нота тянется, волны плывут быстрее
@@ -999,7 +1033,12 @@ function publishTracks() {
       id,
       name: presetNames[sound],
       count: notes.length,
-      muted
+      muted,
+      // где ноты стоят на круге из четырёх тактов (доли от 0 до 1)
+      notes: notes.map((note) => ({
+        at: note.ticks / recordTicks(),
+        length: note.length / recordTicks()
+      }))
     }))
   })
 }
@@ -1135,6 +1174,27 @@ function toggleTrack(id) {
   publishTracks()
 }
 
+// Сдвинуть дорожку по кругу на целые шестнадцатые: так её можно
+// поставить раньше или позже относительно других дорожек
+function shiftTrack(id, sixteenths) {
+  const track = tracks.find((t) => t.id === id)
+  if (!track || !sixteenths) return
+  const loop = recordTicks()
+  const step = Tone.getTransport().PPQ / 4
+  track.notes.forEach((note) => {
+    note.ticks = (((note.ticks + sixteenths * step) % loop) + loop) % loop
+  })
+  buildTrackPart(track)
+  publishTracks()
+}
+
+// Где сейчас время на круге дорожек (0…1), для бегущей линии
+function getLoopProgress() {
+  if (!audio || !getStore().playing) return null
+  const loop = recordTicks()
+  return (Tone.getTransport().ticks % loop) / loop
+}
+
 function removeTrack(id) {
   const track = tracks.find((t) => t.id === id)
   if (!track) return
@@ -1241,6 +1301,9 @@ export {
   removeTrack,
   toggleEffect,
   setEffectParam,
+  shiftTrack,
+  getLoopProgress,
+  cycleGlow,
   toggleClean,
   setEditing,
   setPatchParam,

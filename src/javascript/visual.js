@@ -27,13 +27,17 @@ let gridBuffer, quadBuffer, gridSize
 // Качество картинки подстраивается под компьютер: если кадры идут медленно
 // (например, выключено аппаратное ускорение), свет рисуется проще —
 // меньше точек и меньше разрешение, чтобы не тормозили звук и ручки
+// Ступени мягкие: картинка не должна рассыпаться на пиксели
 const QUALITY = [
   { dpr: 1.5, scene: 1, grid: 1 },
-  { dpr: 1, scene: 0.85, grid: 1 },
-  { dpr: 0.8, scene: 0.7, grid: 0.75 },
-  { dpr: 0.6, scene: 0.55, grid: 0.55 }
+  { dpr: 1, scene: 0.9, grid: 0.9 },
+  { dpr: 1, scene: 0.8, grid: 0.75 }
 ]
 let quality = 0
+// Глубина: дымка, расфокус, ореол и виньетка (0 — плоско, 1 — объём).
+// Объём пока пробуется в отдельном артефакте
+const DEPTH = 0
+
 const pace = { time: 0, frames: 0 }
 let scene, feedbackA, feedbackB
 let width = 0
@@ -209,18 +213,18 @@ function buildGrid() {
   gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW)
 }
 
-// Следим за скоростью кадров: две секунды подряд медленнее ~40 кадров
+// Следим за скоростью кадров: три секунды подряд медленнее ~30 кадров
 // в секунду — снижаем качество на ступень (обратно не поднимаем,
 // чтобы картинка не прыгала туда-сюда)
 function watchPace(raw) {
   if (document.hidden || raw <= 0) return
   pace.time += Math.min(raw, 2)
   pace.frames++
-  if (pace.time < 2) return
+  if (pace.time < 3) return
   const average = pace.time / pace.frames
   pace.time = 0
   pace.frames = 0
-  if (average > 1 / 40 && quality < QUALITY.length - 1) {
+  if (average > 1 / 30 && quality < QUALITY.length - 1) {
     quality++
     buildGrid()
     canvas.width = 0
@@ -507,6 +511,7 @@ function drawPoints(t, lights) {
   // Плотность (пэд) — ткань вуали: редкая — гладкий тонкий шёлк с парой
   // складок, плотная — тяжёлая ткань с множеством складок и слоёв
   gl.uniform1f(u.uDensity, vis.density)
+  gl.uniform1f(u.uDepth, DEPTH)
 
   const density = (300 * 300) / (gridSize * gridSize)
   const lag = Math.round(lights.prism * 6)
@@ -520,6 +525,7 @@ function drawPoints(t, lights) {
 
   for (let c = 0; c < 3; c++) {
     gl.colorMask(c === 0, c === 1, c === 2, false)
+    gl.uniform1f(u.uChannel, c)
     gl.uniform1f(u.uZ, zHistory[delays[c]])
     gl.uniform1f(u.uAlpha, alpha)
     gl.drawArrays(gl.POINTS, 0, gridSize * gridSize)
@@ -552,7 +558,9 @@ function effectTwins(t) {
   const crush = amount('crusher')
   if (crush)
     twins.pixel =
-      (2 + (12 - effects.crusher.bits) * 2.4) * crush * devicePixelRatio
+      (2 + (12 - effects.crusher.bits) * 2.4) *
+      crush *
+      (canvas.width / Math.max(1, canvas.clientWidth))
 
   // Сатурация: тепло и зерно, как на плёнке
   const saturation = amount('saturation') * effects.saturation.drive
@@ -667,8 +675,11 @@ function drawScreen(target, lights, twins, t) {
       2.2 * env.heat) *
     (1 + 0.25 * vis.peak + 0.35 * vis.peak * vis.high) *
     shimmer(t)
-  gl.uniform1f(post.u.uBright, level * bright * twins.flicker)
+  // Яркость фона (кнопка на свету) приглушает только картинку
+  const glow = getStore().glow || 1
+  gl.uniform1f(post.u.uBright, level * bright * twins.flicker * glow)
   gl.uniform1f(post.u.uTime, t)
+  gl.uniform1f(post.u.uDepth, DEPTH)
   gl.uniform1f(post.u.uPixel, twins.pixel)
   gl.uniform1f(post.u.uGrain, twins.grain)
   gl.uniform1f(post.u.uWarm, twins.warm)
@@ -676,7 +687,7 @@ function drawScreen(target, lights, twins, t) {
   gl.uniform1f(post.u.uDouble, twins.double)
   gl.uniform1f(post.u.uPhase, twins.phase)
   gl.uniform1f(post.u.uPhaseRate, twins.phaseRate)
-  gl.uniform1f(post.u.uFlash, env.flash * 0.2 * bright)
+  gl.uniform1f(post.u.uFlash, env.flash * 0.2 * bright * glow)
   gl.uniform1f(post.u.uDot, vis.dot * Math.min(1, 0.25 + bright))
   gl.drawArrays(gl.TRIANGLES, 0, 3)
 }

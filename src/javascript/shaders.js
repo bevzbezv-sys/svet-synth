@@ -31,8 +31,8 @@ float snoise(vec3 v){
 
 const pointsVert = `precision highp float;
 attribute vec2 aUV;
-uniform mat4 uMVP;uniform float uZ,uGrow,uPx,uScaleZ,uSpread,uWave,uDensity;
-varying float vS;
+uniform mat4 uMVP;uniform float uZ,uGrow,uPx,uScaleZ,uSpread,uWave,uDensity,uDepth;
+varying float vS,vNear,vSoft;
 ${NOISE}
 void main(){
  // волны: часть трека задаёт крупность
@@ -46,14 +46,25 @@ void main(){
  float s=clamp(.5+.6*snoise(vec3(q*3.,uScaleZ)),0.,1.);
  p*=uSpread;
  gl_Position=uMVP*vec4(p,1.);
- gl_PointSize=max(1.,uPx*(.3+1.2*s)/gl_Position.w);
+ // глубина: ближние точки ярче, дальние тонут в дымке; вне резкости
+ // точки расплываются в мягкие пятна, как в объективе
+ float w=gl_Position.w;
+ vNear=clamp((3.9-w)/1.8,0.,1.);
+ float blur=1.+uDepth*2.2*min(1.,abs(w-2.85)*1.4);
+ gl_PointSize=max(1.,uPx*(.3+1.2*s)/w*blur);
+ vSoft=1./(blur*blur);
  vS=s;
 }`
 
 const pointsFrag = `precision mediump float;
-uniform float uAlpha;varying float vS;
+uniform float uAlpha,uChannel;uniform highp float uDepth;varying float vS,vNear,vSoft;
 void main(){vec2 c=gl_PointCoord-.5;float d=dot(c,c);if(d>.25)discard;
- float a=uAlpha*(1.-d*4.)*(.4+vS);gl_FragColor=vec4(a,a,a,1.);}`
+ float a=uAlpha*(1.-d*4.)*(.4+vS);
+ // ближнее светит сильнее, дальнее — тусклее и холоднее (воздушная дымка)
+ a*=mix(1.,mix(.45,1.6,vNear),uDepth)*mix(1.,vSoft*1.6,uDepth);
+ vec3 tint=mix(vec3(1.),mix(vec3(.75,.9,1.25),vec3(1.12,1.,.88),vNear),uDepth);
+ a*=uChannel<.5?tint.r:uChannel<1.5?tint.g:tint.b;
+ gl_FragColor=vec4(a,a,a,1.);}`
 
 const quadVert = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 
@@ -82,7 +93,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 c=vec2(.5);vec2 d=uv-c;
 // яркость (brightness от mid, gamma 1.26), вспышка и точка в центре
 const postFrag = `precision highp float;
 uniform sampler2D uTex;uniform vec2 uRes;uniform float uBright,uFlash,uDot,uTime;
-uniform float uPixel,uGrain,uWarm,uTear,uDouble,uPhase,uPhaseRate;
+uniform float uPixel,uGrain,uWarm,uTear,uDouble,uPhase,uPhaseRate,uDepth;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec3 look(vec2 uv){
  // хорус: облако двоится и чуть расходится
@@ -96,6 +107,11 @@ void main(){
  // кольцевая: строки света рвутся и дрожат
  if(uTear>0.){float row=floor(uv.y*uRes.y/6.);uv.x+=uTear*(hash(vec2(row,floor(uTime*24.)))-.5);}
  vec3 col=look(uv)*uBright;
+ // ореол: яркие места мягко светятся вокруг, как свет в воздухе
+ if(uDepth>0.){vec3 g=vec3(0.);
+  for(int i=0;i<12;i++){float an=float(i)*.5236;vec2 o=vec2(cos(an),sin(an))/uRes*uRes.y;
+   g+=texture2D(uTex,uv+o*.018).rgb+texture2D(uTex,uv+o*.045).rgb*.6;}
+  col+=g/19.2*uBright*.55*uDepth;}
  col=pow(col,vec3(1./1.26));
  col=1.-exp(-col*1.5);
  // фейзер: по свету плывут цветовые волны
@@ -105,6 +121,9 @@ void main(){
  // сатурация: свет теплеет и зернится, как плёнка
  if(uWarm>0.){col*=mix(vec3(1.),vec3(1.12,.98,.8),uWarm);col=mix(col,col*col*(3.-2.*col),uWarm*.6);}
  if(uGrain>0.){col+=(hash(gl_FragCoord.xy+fract(uTime)*97.)-.5)*uGrain;}
+ // виньетка и тонкое зерно: картинка, а не плоский экран
+ if(uDepth>0.){vec2 v=uv-.5;v.x*=uRes.x/uRes.y;col*=1.-uDepth*.45*smoothstep(.35,1.05,length(v));
+  col+=(hash(gl_FragCoord.xy+fract(uTime*7.)*131.)-.5)*.018*uDepth;}
  col+=uFlash;
  float r=(.0055+.003*max(0.,uDot-.5))*uRes.y;
  float dd=length(gl_FragCoord.xy-.5*uRes);

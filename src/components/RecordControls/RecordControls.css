@@ -85,3 +85,78 @@
   border-color: var(--ink);
   box-shadow: var(--glow);
 }
+
+/* Дорожки на линейке из четырёх тактов */
+.RecordControls .lanes {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+}
+
+.RecordControls .ruler {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.RecordControls .ruler span {
+  border-left: 1px solid var(--line);
+  padding-left: 4px;
+}
+
+.RecordControls .lane {
+  position: relative;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: none;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(25% - 1px),
+    var(--line) calc(25% - 1px) 25%
+  );
+}
+
+.RecordControls .lanes .name {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.RecordControls .lane .notes {
+  position: absolute;
+  inset: 0;
+}
+
+.RecordControls .lane .notes i {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+}
+
+.RecordControls .lane.muted .notes i {
+  opacity: 0.25;
+  box-shadow: none;
+}
+
+.RecordControls .lane .head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+}
+
+.RecordControls .lanes .hint {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+}

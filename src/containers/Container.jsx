@@ -106,7 +106,6 @@ export default class Container extends PureComponent {
 
     const digit = code.startsWith('Digit') ? +code.slice(5) : 0
     if (digit >= 1 && digit <= parts.length) actions.jumpToScene(digit - 1)
-    if (code === 'KeyR') actions.shuffleArp()
     if (code === 'KeyP') this.togglePanel()
     if (code === 'KeyL') actions.toggleLightMode()
     if (code === 'Space') {
@@ -261,10 +260,6 @@ export default class Container extends PureComponent {
             />
           ))}
         </div>
-        <button className="shuffle" onClick={actions.shuffleArp}>
-          Перемешать звон · R
-        </button>
-        <span className="hint explain">вариация {store.variation}</span>
       </section>
     )
   }
@@ -321,6 +316,9 @@ export default class Container extends PureComponent {
           handleCircle={actions.toggleRecordCircle}
           handleTrack={actions.toggleTrack}
           handleRemove={actions.removeTrack}
+          handleShift={actions.shiftTrack}
+          getProgress={actions.getLoopProgress}
+          circle={store.circle}
         />
         <NoteSequencer
           mode={store.sequencerMode}
@@ -436,6 +434,8 @@ export default class Container extends PureComponent {
           playing={store.playing}
           lights={store.lights}
           handleMode={actions.toggleLightMode}
+          glow={store.glow}
+          handleGlow={actions.cycleGlow}
           handleStep={actions.setStep}
           handlePlay={actions.togglePlay}
           handleNoteOn={actions.noteOn}
