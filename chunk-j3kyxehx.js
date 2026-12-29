@@ -583,13 +583,16 @@ void main(){
  float breath=.5+.5*sin(t*.8);
  // radialBlur по всему контуру: свет расходится от каждой буквы во все
  // стороны; красный тянется дальше, синий короче (rgbaDelay — кайма)
- float spin=t*.05;
- float len=(.1+.03*breath)*uRes.y;
+ // Направлений много, и у каждой точки они чуть повёрнуты и сдвинуты
+ // случайно — так свет ложится мягким ореолом, без острых углов
+ float jit=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
+ float spin=t*.05+jit*.3927;
+ float len=(.09+.03*breath)*uRes.y;
  vec3 acc=vec3(0.);float ws=0.;
- for(int a=0;a<8;a++){
-  float ang=float(a)*.7854+spin;
+ for(int a=0;a<16;a++){
+  float ang=float(a)*.3927+spin;
   vec2 dir=vec2(cos(ang),sin(ang))/uRes;
-  for(int i=1;i<8;i++){float k=float(i)/7.;float w=exp(-k*2.6);
+  for(int i=0;i<6;i++){float k=(float(i)+jit)/6.;float w=exp(-k*2.6);
    vec2 off=dir*k*len;
    acc.r+=tex(uv-off*1.18)*w;
    acc.g+=tex(uv-off)*w;
