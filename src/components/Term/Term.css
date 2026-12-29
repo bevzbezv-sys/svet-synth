@@ -7,3 +7,8 @@
 .noTerms .term {
   display: none !important;
 }
+
+/* Подсказки-объяснения под блоками и ручками прячутся той же лампой */
+.noTerms .explain {
+  display: none !important;
+}

@@ -180,12 +180,13 @@ export default class Container extends PureComponent {
           Демо
         </button>
         <button
-          className={classnames('pill', 'terms', { active: store.terms })}
+          className={classnames('terms', { active: store.terms })}
           aria-pressed={store.terms}
-          title="Показать или спрятать привычные названия в скобках"
+          aria-label="Пояснения"
+          title="Пояснения: привычные названия и подсказки"
           onClick={() => updateStore({ terms: !store.terms })}
         >
-          ( )
+          <i />
         </button>
         <button
           className="round"
@@ -199,7 +200,9 @@ export default class Container extends PureComponent {
           aria-label="Скрыть панель"
           onClick={this.togglePanel}
         >
-          Скрыть · P
+          <span className="wide">Скрыть</span>
+          <span className="narrow">↓</span>
+          <span className="key"> · P</span>
         </button>
       </div>
     )
@@ -231,7 +234,7 @@ export default class Container extends PureComponent {
         >
           <Term item={{ optic: 'Просветление', name: 'Чистый звук' }} />
         </button>
-        <span className="hint">{hint}</span>
+        <span className="hint explain">{hint}</span>
       </div>
     )
   }
@@ -245,7 +248,7 @@ export default class Container extends PureComponent {
         <h3>
           <Term item={{ optic: 'Спектр', name: 'Партии' }} />
         </h3>
-        <p>
+        <p className="explain">
           сколько каждой партии — и в звуке, и в свете. Фейдер в ноль — партия
           молчит. Работает, пока на кольце партии есть ноты
         </p>
@@ -261,7 +264,7 @@ export default class Container extends PureComponent {
         <button className="shuffle" onClick={actions.shuffleArp}>
           Перемешать звон · R
         </button>
-        <span className="hint">вариация {store.variation}</span>
+        <span className="hint explain">вариация {store.variation}</span>
       </section>
     )
   }
@@ -276,7 +279,7 @@ export default class Container extends PureComponent {
         <h3>
           <Term item={{ optic: 'Оптика', name: 'Как звучит' }} />
         </h3>
-        <p>
+        <p className="explain">
           какой весь звук и весь свет сразу — что бы ни играло, хоть одна твоя
           нота
         </p>
@@ -355,7 +358,7 @@ export default class Container extends PureComponent {
           handleChange={actions.setTempo}
           handleReset={actions.resetTempo}
         />
-        <p>
+        <p className="explain">
           тыкай лучи: кольца от центра — как в списке ниже. Пустое кольцо —
           партия молчит
         </p>

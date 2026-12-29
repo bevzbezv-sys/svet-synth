@@ -23,3 +23,5 @@
 @import 'components/EffectsPanel/EffectsPanel.css';
 @import 'components/NoteSequencer/NoteSequencer.css';
 @import 'components/LightGestures/LightGestures.css';
+
+@import 'stylesheets/lamps.css';

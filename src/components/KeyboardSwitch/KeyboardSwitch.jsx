@@ -50,7 +50,7 @@ export default class KeyboardSwitch extends PureComponent {
             +
           </button>
         </span>
-        <span className="hint">{hints[keyMode]}</span>
+        <span className="hint explain">{hints[keyMode]}</span>
       </div>
     )
   }

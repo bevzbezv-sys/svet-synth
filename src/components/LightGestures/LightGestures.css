@@ -3,7 +3,7 @@
   left: 0;
   right: 0;
   top: 0;
-  height: calc(100% - var(--panel-height));
+  height: 100%;
   z-index: 1;
   touch-action: none;
   pointer-events: none;
@@ -87,7 +87,7 @@
 .LightGestures .hint {
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  top: 56px;
   transform: translateX(-50%);
   margin: 0;
   font-size: 12px;

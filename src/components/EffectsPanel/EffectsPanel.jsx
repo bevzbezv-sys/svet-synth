@@ -40,7 +40,7 @@ export default class EffectsPanel extends PureComponent {
                     {value.on ? 'вкл' : 'выкл'}
                   </button>
                 </div>
-                <p>{effect.about}</p>
+                <p className="explain">{effect.about}</p>
                 <div className="knobs">
                   {effect.knobs.map((param) => (
                     <SynthKnob

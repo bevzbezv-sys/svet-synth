@@ -5,7 +5,8 @@
   right: 0;
   top: 0;
   width: 100%;
-  height: calc(100% - var(--panel-height));
+  /* Свет всегда на весь экран, панель лежит поверх полупрозрачной */
+  height: 100%;
   display: block;
   touch-action: none;
 }
@@ -29,14 +30,20 @@
   right: 0;
   bottom: 0;
   z-index: 3;
-  max-height: 78%;
+  max-height: 72%;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #3a3638 transparent;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.78));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* Полупрозрачная: свет просвечивает сквозь пульт. Без размытия —
+     так видеокарте легче, а свет остаётся чётким */
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.55) 60%,
+    rgba(0, 0, 0, 0.4) 100%
+  );
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
   border-top: 1px solid var(--line);
   padding: 12px clamp(12px, 2.5vw, 28px) max(12px, env(safe-area-inset-bottom));
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -68,6 +75,10 @@
 }
 
 /* ВЕРХ: старт, название, сцены, Демо */
+
+.narrow {
+  display: none;
+}
 
 .top {
   display: grid;
@@ -278,17 +289,69 @@
     max-height: 60%;
   }
 
+  /* Верх: ▶, название и кнопки в одну строку, линия сцен — второй строкой */
   .top {
-    grid-template-columns: auto 1fr auto auto auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
+    gap: 8px 10px;
+  }
+
+  .top .title {
+    min-width: 0;
+    overflow: hidden;
   }
 
   .top .title small {
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
+  .top .SceneTimeline {
+    grid-column: 1 / -1;
+    order: 10;
+  }
+
+  /* Вкладки — одной строкой, листаются вбок */
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-left: calc(-1 * clamp(12px, 2.5vw, 28px));
+    margin-right: calc(-1 * clamp(12px, 2.5vw, 28px));
+    padding: 2px clamp(12px, 2.5vw, 28px);
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabs button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .tabs .hint {
+    display: none;
+  }
+
+  /* На телефоне сначала круг — с него начинается игра, фейдеры короче */
   .body {
     grid-template-columns: 1fr;
-    grid-template-areas: 'voices' 'lights' 'melody' 'rhythm';
+    grid-template-areas: 'rhythm' 'voices' 'lights' 'melody';
+  }
+
+  .VoiceStrip .Fader {
+    height: 110px;
+  }
+
+  /* Клавиши-подсказки (P, L) на телефоне не нужны, «Скрыть» — стрелкой */
+  .key,
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: inline;
   }
 
   .body.synthTab {

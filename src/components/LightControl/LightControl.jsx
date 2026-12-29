@@ -40,7 +40,7 @@ export default class LightControl extends PureComponent {
             ~
           </button>
         </div>
-        <div className="sound">{light.sound}</div>
+        <div className="sound explain">{light.sound}</div>
       </div>
     )
   }

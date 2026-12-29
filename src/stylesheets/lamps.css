@@ -1,0 +1,75 @@
+/* ЛАМПЫ: включённая кнопка не заливается белым, а загорается —
+   светящаяся точка у названия и мягкое свечение рамки, как свет
+   в самом инструменте. Одно правило для всех переключателей */
+
+.pill.active,
+.tabs button.active,
+.tabs .clean.active,
+.LightGestures .mode[aria-pressed='true'],
+.EffectsPanel .switch.active,
+.KeyboardSwitch button.active,
+.SynthPanel .choice button.active,
+.SynthPanel .target button.active,
+.NoteSequencer button.active,
+.RecordControls .circle.active,
+.terms.active {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 0 12px rgba(255, 255, 255, 0.18),
+    inset 0 0 10px rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+}
+
+.pill.active::before,
+.tabs button.active::before,
+.tabs .clean.active::before,
+.LightGestures .mode[aria-pressed='true']::before,
+.EffectsPanel .switch.active::before,
+.KeyboardSwitch button.active::before,
+.SynthPanel .choice button.active::before,
+.SynthPanel .target button.active::before,
+.NoteSequencer button.active::before,
+.RecordControls .circle.active::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 6px #fff,
+    0 0 14px rgba(255, 255, 255, 0.7);
+}
+
+/* Пояснения: кнопка — сама лампочка. Горит — пояснения видны */
+.terms {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.terms i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--dim);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+
+.terms.active i {
+  border-color: #fff;
+  background: #fff;
+  box-shadow:
+    0 0 8px #fff,
+    0 0 18px rgba(255, 255, 255, 0.7);
+}

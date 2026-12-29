@@ -352,11 +352,12 @@ export default class LightGestures extends PureComponent {
             onClick={handleMode}
             aria-pressed={compose}
           >
-            {compose ? 'Свет сочиняет · L' : 'Свет играет · L'}
+            {compose ? 'Свет сочиняет' : 'Свет играет'}
+            <span className="key"> · L</span>
           </button>
         )}
         {started && !used && (
-          <p className="hint">
+          <p className="hint explain">
             {compose
               ? 'Тыкай в свет — нота на круге: у центра частота (бас), у края мерцание (хэт) · веди — рисуешь ноты'
               : 'Касайся света — нота · веди не отпуская — апертура и дисперсия · колесо или два пальца — послесвечение'}
