@@ -164,6 +164,14 @@ class SynthVoice {
     this.held = false
     this.busyUntil = time + release
   }
+  // Убрать голос совсем: все узлы Tone, из которых он собран
+  dispose() {
+    Object.values(this).forEach((node) => {
+      if (node && node !== this.synth && typeof node.dispose === 'function') {
+        node.dispose()
+      }
+    })
+  }
 }
 
 // Полифонический синтезатор: несколько голосов, общий шум, общий LFO, свой патч
@@ -264,6 +272,21 @@ class PolySynth {
     const now = Tone.now()
     this.voices.forEach((voice) => voice.stop(now))
     this.heldNotes.clear()
+  }
+  // Убрать синтезатор (например, стёртую дорожку записи)
+  dispose() {
+    this.randomClock.dispose()
+    this.voices.forEach((voice) => voice.dispose())
+    ;[this.noise, this.lfo, this.random, this.out].forEach((node) =>
+      node.dispose()
+    )
+    ;[
+      this.lfoWave,
+      this.lfoRandom,
+      this.lfoPitch,
+      this.lfoFilter,
+      this.lfoAmp
+    ].forEach((node) => node.dispose())
   }
 }
 

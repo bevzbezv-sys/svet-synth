@@ -5,8 +5,8 @@ import Term from '../Term/Term.jsx'
 import { on } from '../../javascript/store.js'
 import Fader from '../Fader/Fader.jsx'
 
-// Полоса микшера: точка (горит, когда голос звучит), вкл/выкл,
-// фейдер громкости и имя
+// Полоса микшера: точка (вспыхивает на каждой ноте партии),
+// фейдер громкости и имя. Заглушить партию — фейдер в ноль или пустое кольцо
 export default class VoiceStrip extends PureComponent {
   constructor(props) {
     super(props)
@@ -28,11 +28,6 @@ export default class VoiceStrip extends PureComponent {
     clearTimeout(this.timer)
   }
 
-  handleToggle = () => {
-    const { voice, handleToggle } = this.props
-    handleToggle(voice.id)
-  }
-
   handleVolume = (value) => {
     const { voice, handleVolume } = this.props
     handleVolume(voice.id, value)
@@ -44,23 +39,12 @@ export default class VoiceStrip extends PureComponent {
 
     return (
       <div className={classnames('VoiceStrip', { silent })}>
-        <button
+        <span
           className={classnames('dot', { hit: this.state.hit })}
-          aria-label={'Вкл или выкл: ' + voice.name}
-          onClick={this.handleToggle}
+          aria-hidden="true"
         >
           <i />
-        </button>
-        <button
-          className={classnames('switch', {
-            active: voice.on,
-            hidden: voice.alwaysOn
-          })}
-          aria-pressed={voice.on}
-          onClick={this.handleToggle}
-        >
-          {voice.on ? 'вкл' : 'выкл'}
-        </button>
+        </span>
         <div className="faderWrap">
           <Fader
             value={voice.volume}

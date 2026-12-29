@@ -53,3 +53,35 @@
     opacity: 0.2;
   }
 }
+
+.RecordControls .circle.active {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* Чип дорожки: имя и число нот, рядом крестик */
+.RecordControls .track {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.RecordControls .track button {
+  border: 0;
+  color: var(--ink);
+}
+
+.RecordControls .track .remove {
+  padding: 4px 10px 4px 4px;
+  color: var(--dim);
+}
+
+.RecordControls .track.muted button:first-child {
+  color: var(--dim);
+  text-decoration: line-through;
+}
+
+.RecordControls .track.live {
+  border-color: var(--ink);
+  box-shadow: var(--glow);
+}

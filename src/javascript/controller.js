@@ -10,7 +10,8 @@ import {
   RECORD_BARS,
   samples,
   patches,
-  pentatonic
+  pentatonic,
+  presetNames
 } from './tunes.js'
 import {
   parts,
@@ -41,9 +42,11 @@ let analyser = null
 // вторую ноту над ней перемешивает кнопка «Перемешать звон»
 let arpPattern = []
 
-// Запись мелодии: ноты с местом в круге из четырёх тактов и длительностью
-let recordedNotes = []
-let recordedPart = null
+// Запись дорожками: у каждой дорожки свой звук (снимок ручек на момент
+// записи), свой синтезатор и свои ноты в круге из четырёх тактов
+const MAX_TRACKS = 4
+let tracks = []
+let trackCount = 0
 
 // Зажатые клавиши: какая нота на самом деле звучит (с учётом октавы),
 // когда нажата и пишется ли в запись
@@ -151,7 +154,15 @@ async function buildAudio() {
   await Tone.loaded()
   await Promise.all([space.ready, hall.ready, fx.ready()])
 
+  // Щелчок счёта для записи: короткий тихий «тик» мимо эффектов
+  const click = new Tone.Synth({
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.02 },
+    volume: -24
+  }).toDestination()
+
   audio = {
+    click,
     channels,
     tape,
     fx,
@@ -203,9 +214,11 @@ async function togglePlay() {
   } else {
     transport.pause()
     releaseSynths()
+    if (getStore().recording) stopRecording()
   }
 
-  updateStore({ playing, helpOpen: false })
+  // ▶ всегда запускает и круг; запись без круга включает только дорожки
+  updateStore({ playing, circle: true, helpOpen: false })
 }
 
 function releaseSynths() {
@@ -369,14 +382,6 @@ function applyVoice(id) {
   }
 }
 
-function toggleVoice(id) {
-  takeOver('voices', id)
-  const voice = getVoice(id)
-  if (voice.alwaysOn) return
-  updateVoice(id, { on: !voice.on })
-  applyVoice(id)
-}
-
 function setVoiceVolume(id, value) {
   takeOver('voices', id)
   updateVoice(id, { volume: clamp(value) })
@@ -483,6 +488,8 @@ function tick(time) {
   }
 
   playSequencer(time, step, chord, s16Duration)
+  click(time, step)
+  if (!getStore().circle) return
 
   // В свободной игре бас, пэд и звон играет общий круг (ringTick),
   // здесь — только сцены Демо
@@ -722,6 +729,7 @@ function drumTick(time) {
   const player = (name) => audio.kit.player(name)
 
   draw(() => updateStore({ step }), time)
+  if (!getStore().circle) return
   // В Демо круг играет только те кольца, которые ты взяла себе
   if (mode !== 'demo') ringTick(time, bar, step, s32Duration)
   else ringTick(time, bar, step, s32Duration, autopilot.manual.rings)
@@ -784,10 +792,12 @@ function noteOn(note) {
   if (!started || !audio || heldKeys.has(note)) return
 
   const played = shiftNote(note)
+  // Запись ждёт первую ноту: с неё и начинается круг записи
+  if (recording && !playing) startRecordedLoop()
   heldKeys.set(note, {
     played,
     startedAt: Tone.immediate(),
-    recordTicks: recording && playing ? Tone.getTransport().ticks : null
+    recordTicks: recording ? Tone.getTransport().ticks : null
   })
   if (!getVoice('lead').on) return
 
@@ -945,14 +955,75 @@ function playSequencer(time, step, chord, s16Duration) {
   }, time)
 }
 
-// ЗАПИСЬ
+// ЗАПИСЬ ДОРОЖКАМИ
 
 function recordTicks() {
   return Tone.getTransport().PPQ * 4 * RECORD_BARS
 }
 
+// Каким каналом и каким светом звучит дорожка — как партия того же звука
+const trackRoutes = {
+  lead: 'lead',
+  fat: 'bass',
+  bass: 'bass',
+  pad: 'pad',
+  lush: 'pad',
+  arp: 'arp'
+}
+
+function trackLight(track, seconds) {
+  if (track.route === 'bass') return bassLight(seconds)
+  if (track.route === 'arp') return arpLight()
+  if (track.route === 'pad') {
+    env.pad = loudness('pad')
+    return emit('flash', 'pad')
+  }
+  noteLight()
+  emit('flash', 'lead')
+}
+
+// Сводка для интерфейса: чипы дорожек
+function publishTracks() {
+  updateStore({
+    tracks: tracks.map(({ id, sound, notes, muted }) => ({
+      id,
+      name: presetNames[sound],
+      count: notes.length,
+      muted
+    }))
+  })
+}
+
+// Дорожка для звука, которым сейчас играют клавиши: есть — дописываем,
+// нет — новая со снимком ручек
+function trackForRecording() {
+  const { editing } = getStore()
+  const existing = tracks.find((track) => track.sound === editing)
+  if (existing) return existing
+  if (tracks.length >= MAX_TRACKS) return null
+
+  const route = trackRoutes[editing] || 'lead'
+  const patch = structuredClone(getPatchStore()[editing])
+  const track = {
+    id: ++trackCount,
+    sound: editing,
+    route,
+    patch,
+    synth: new PolySynth(patch, 6, audio.channels[route]),
+    notes: [],
+    muted: false,
+    part: null
+  }
+  tracks.push(track)
+  return track
+}
+
 // Нота записывается, когда её отпустили: тогда известна длина
 function recordNote(note, key) {
+  const track = getStore().recordingTrack
+    ? tracks.find((t) => t.id === getStore().recordingTrack)
+    : null
+  if (!track) return
   const transport = Tone.getTransport()
   const loop = recordTicks()
   // Начало выравниваю по шестнадцатым, чтобы запись попадала в ритм
@@ -961,56 +1032,116 @@ function recordNote(note, key) {
   let length = transport.ticks - key.recordTicks
   if (length < 0) length += loop
 
-  recordedNotes.push({
+  track.notes.push({
     ticks,
     length: Math.max(grid / 2, Math.min(loop, length)),
     key: note,
     play: key.played
   })
-  updateStore({ recordedCount: recordedNotes.length })
+  buildTrackPart(track)
+  publishTracks()
 }
 
-function buildRecordedPart() {
-  if (recordedPart) {
-    recordedPart.dispose()
-    recordedPart = null
+function buildTrackPart(track) {
+  if (track.part) {
+    track.part.dispose()
+    track.part = null
   }
-  if (!recordedNotes.length) return
+  if (!track.notes.length) return
 
-  recordedPart = new Tone.Part(
+  track.part = new Tone.Part(
     (time, note) => {
-      if (!getVoice('lead').on) return
-      audio.synths.lead.triggerAttackRelease(
-        note.play,
-        Tone.Ticks(note.length).toSeconds(),
-        time,
-        0.7
-      )
+      if (track.muted) return
+      // Ноту, которую ты прямо сейчас пишешь, не повторяем поверх
+      if (heldKeys.has(note.key) && getStore().recordingTrack === track.id) {
+        return
+      }
+      const seconds = Tone.Ticks(note.length).toSeconds()
+      track.synth.triggerAttackRelease(note.play, seconds, time, 0.7)
       draw(() => {
-        noteLight()
+        trackLight(track, seconds)
         emit('key', note.key)
       }, time)
     },
-    recordedNotes.map((note) => [note.ticks + 'i', note])
+    track.notes.map((note) => [note.ticks + 'i', note])
   )
-  recordedPart.loop = true
-  recordedPart.loopEnd = RECORD_BARS + 'm'
-  recordedPart.start(0)
+  track.part.loop = true
+  track.part.loopEnd = RECORD_BARS + 'm'
+  track.part.start(0)
+}
+
+// Первая нота записи без круга: запускаем время с начала круга
+function startRecordedLoop() {
+  const transport = Tone.getTransport()
+  transport.stop()
+  transport.position = 0
+  // Старт чуть позже остановки, иначе остановка отменит его
+  transport.start('+0.02')
+  updateStore({ playing: true })
 }
 
 async function toggleRecording() {
-  const recording = !getStore().recording
-  if (recording && !getStore().playing) await togglePlay()
+  if (getStore().recording) return stopRecording()
+  if (!getStore().started) await enter()
   if (!audio) return
 
-  updateStore({ recording })
-  if (!recording) buildRecordedPart()
+  const track = trackForRecording()
+  if (!track) {
+    updateStore({ recordNote: 'уже 4 дорожки — сотри одну крестиком' })
+    return
+  }
+  const { playing, recordCircle } = getStore()
+  updateStore({
+    recording: true,
+    recordingTrack: track.id,
+    recordNote: '',
+    // Без круга играют только дорожки и щелчок счёта
+    circle: recordCircle
+  })
+  publishTracks()
+  if (recordCircle && !playing) togglePlay()
 }
 
-function clearRecording() {
-  recordedNotes = []
-  buildRecordedPart()
-  updateStore({ recordedCount: 0 })
+function stopRecording() {
+  releaseAllKeys()
+  const track = tracks.find((t) => t.id === getStore().recordingTrack)
+  // Пустая дорожка не нужна
+  if (track && !track.notes.length) removeTrack(track.id)
+  updateStore({ recording: false, recordingTrack: null })
+  publishTracks()
+}
+
+function toggleRecordCircle() {
+  const recordCircle = !getStore().recordCircle
+  updateStore({ recordCircle })
+  if (getStore().recording) updateStore({ circle: recordCircle })
+}
+
+function toggleTrack(id) {
+  const track = tracks.find((t) => t.id === id)
+  if (!track) return
+  track.muted = !track.muted
+  if (track.muted) track.synth.releaseAll()
+  publishTracks()
+}
+
+function removeTrack(id) {
+  const track = tracks.find((t) => t.id === id)
+  if (!track) return
+  if (track.part) track.part.dispose()
+  track.synth.releaseAll()
+  setTimeout(() => track.synth.dispose(), 3000)
+  tracks = tracks.filter((t) => t.id !== id)
+  if (getStore().recordingTrack === id) {
+    updateStore({ recording: false, recordingTrack: null })
+  }
+  publishTracks()
+}
+
+// Щелчок счёта: пока пишешь, тихо отбивает четверти, первую — выше
+function click(time, step) {
+  if (!getStore().recording || step % 4 !== 0) return
+  audio.click.triggerAttackRelease(step === 0 ? 'C6' : 'G5', 0.02, time, 0.6)
 }
 
 // ПАНЕЛЬ СИНТЕЗАТОРА
@@ -1077,7 +1208,6 @@ export {
   getAutoBalance,
   setLight,
   toggleBreathing,
-  toggleVoice,
   setVoiceVolume,
   setTempo,
   resetTempo,
@@ -1096,7 +1226,9 @@ export {
   setSequencerMode,
   setSequencerRate,
   toggleRecording,
-  clearRecording,
+  toggleRecordCircle,
+  toggleTrack,
+  removeTrack,
   toggleEffect,
   setEffectParam,
   toggleClean,

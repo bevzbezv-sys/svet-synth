@@ -22,7 +22,13 @@ let store = {
   keyMode: 'penta',
   octave: 0,
   recording: false,
-  recordedCount: 0,
+  // Запись дорожками: какая пишется, сводка дорожек, писать ли поверх круга
+  recordingTrack: null,
+  tracks: [],
+  recordCircle: false,
+  recordNote: '',
+  // Играет ли круг: запись без круга включает только дорожки
+  circle: true,
   sequencerMode: 'off',
   sequencerRate: 2,
   editing: 'lead',

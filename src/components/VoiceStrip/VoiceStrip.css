@@ -49,27 +49,6 @@
   transform: scale(1.7);
 }
 
-.VoiceStrip .switch {
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 2px 0;
-  width: 100%;
-  max-width: 52px;
-  min-height: 28px;
-  font-size: 11px;
-  color: var(--dim);
-}
-
-.VoiceStrip .switch.active {
-  background: var(--ink);
-  color: #000;
-  border-color: var(--ink);
-}
-
-.VoiceStrip .switch.hidden {
-  visibility: hidden;
-}
-
 .VoiceStrip .faderWrap {
   padding-bottom: 12px;
 }

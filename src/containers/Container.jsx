@@ -3,7 +3,7 @@ import React, { PureComponent } from 'react'
 
 import { getStore, subscribe, updateStore } from '../javascript/store.js'
 import { getPatchStore } from '../javascript/store.js'
-import { lights, pentatonic, piano } from '../javascript/tunes.js'
+import { lights, pentatonic, piano, presetNames } from '../javascript/tunes.js'
 import { parts } from '../javascript/arrangement.js'
 import { startVisual, resizeVisual } from '../javascript/visual.js'
 
@@ -244,15 +244,14 @@ export default class Container extends PureComponent {
       <section className="block voices" aria-label="Партии">
         <h3>Партии</h3>
         <p>
-          сколько каждой партии — и в звуке, и в свете. Фейдер работает, пока на
-          кольце партии есть ноты; что играть — на круге
+          сколько каждой партии — и в звуке, и в свете. Фейдер в ноль — партия
+          молчит. Работает, пока на кольце партии есть ноты
         </p>
         <div className="strips">
           {store.voices.map((voice) => (
             <VoiceStrip
               key={voice.id}
               voice={voice}
-              handleToggle={actions.toggleVoice}
               handleVolume={actions.setVoiceVolume}
             />
           ))}
@@ -305,9 +304,16 @@ export default class Container extends PureComponent {
         <RecordControls
           title="Твоя мелодия"
           recording={store.recording}
-          count={store.recordedCount}
+          playing={store.playing}
+          recordCircle={store.recordCircle}
+          tracks={store.tracks}
+          recordingTrack={store.recordingTrack}
+          note={store.recordNote}
+          sound={presetNames[store.editing]}
           handleToggle={actions.toggleRecording}
-          handleClear={actions.clearRecording}
+          handleCircle={actions.toggleRecordCircle}
+          handleTrack={actions.toggleTrack}
+          handleRemove={actions.removeTrack}
         />
         <NoteSequencer
           mode={store.sequencerMode}
