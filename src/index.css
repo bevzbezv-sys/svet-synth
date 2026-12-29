@@ -3,6 +3,7 @@
 @import 'stylesheets/index.css';
 
 @import 'components/StartScreen/StartScreen.css';
+@import 'components/LightTitle/LightTitle.css';
 @import 'components/HelpCard/HelpCard.css';
 @import 'components/Term/Term.css';
 @import 'components/PlayButton/PlayButton.css';

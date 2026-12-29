@@ -1,0 +1,20 @@
+/* Название из света: холст шире букв, чтобы лучам было куда тянуться */
+.LightTitle {
+  margin: 0 auto 6px;
+  width: min(92vw, 720px);
+}
+
+.LightTitle canvas {
+  display: block;
+  width: 100%;
+  height: clamp(100px, 20vw, 170px);
+}
+
+/* Текст для экранных читалок и поиска, глазами его не видно */
+.LightTitle .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

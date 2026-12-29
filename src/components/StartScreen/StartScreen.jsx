@@ -1,8 +1,8 @@
 import classnames from 'classnames'
 import React, { PureComponent } from 'react'
+import LightTitle from '../LightTitle/LightTitle.jsx'
 
-// Первый экран: браузер даёт включить звук только после нажатия.
-// Фон прозрачный — за названием уже живёт настоящая иллюминация
+// Первый экран: браузер даёт включить звук только после нажатия
 export default class StartScreen extends PureComponent {
   buttonText() {
     const { loading, loadError } = this.props
@@ -17,7 +17,7 @@ export default class StartScreen extends PureComponent {
     return (
       <section className={classnames('StartScreen', { hidden: started })}>
         <div>
-          <h1>Свет</h1>
+          <LightTitle text="Свет" paused={started} />
           <p>
             Из ничего рождается свет, а вместе с ним — звук. Твоё прикосновение
             даёт свету жизнь, а музыке — возможность прорваться из пустоты.
