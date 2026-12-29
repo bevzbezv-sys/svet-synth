@@ -73,3 +73,24 @@
     0 0 8px #fff,
     0 0 18px rgba(255, 255, 255, 0.7);
 }
+
+/* Чистый свет: панель скрыта и ничего не трогают — кнопки гаснут */
+.LightGestures .mode,
+.LightGestures .glow,
+.LightGestures .hint,
+.showPanel {
+  transition: opacity 0.8s;
+}
+
+.calm .LightGestures .mode,
+.calm .LightGestures .glow,
+.calm .LightGestures .hint,
+.calm .showPanel {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.calm,
+.calm * {
+  cursor: none;
+}

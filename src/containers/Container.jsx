@@ -59,12 +59,30 @@ export default class Container extends PureComponent {
     window.addEventListener('keyup', this.handleKeyUp)
     // Ушла из окна с зажатой клавишей — нота не должна звучать вечно
     window.addEventListener('blur', this.props.actions.releaseAllKeys)
+    window.addEventListener('pointermove', this.wake)
+    window.addEventListener('pointerdown', this.wake)
+    window.addEventListener('keydown', this.wake)
     this.fitCanvas()
+    this.wake()
+  }
+
+  // Чистый свет: когда панель скрыта и ничего не трогаешь три секунды,
+  // кнопки на свету тихо гаснут — остаётся одна иллюминация.
+  // Движение мыши, касание или клавиша возвращают их
+  wake = () => {
+    document.documentElement.classList.remove('calm')
+    clearTimeout(this.calmTimer)
+    this.calmTimer = setTimeout(() => {
+      if (!getStore().panelOpen && getStore().started) {
+        document.documentElement.classList.add('calm')
+      }
+    }, 3000)
   }
 
   componentDidUpdate(previousProps, previousState) {
     if (previousState.store.panelOpen !== this.state.store.panelOpen) {
       this.fitCanvas()
+      this.wake()
     }
     // Пояснения в скобках прячутся по всей странице, и на свету тоже
     document.documentElement.classList.toggle(
@@ -80,6 +98,10 @@ export default class Container extends PureComponent {
     window.removeEventListener('keydown', this.handleKeyDown)
     window.removeEventListener('keyup', this.handleKeyUp)
     window.removeEventListener('blur', this.props.actions.releaseAllKeys)
+    window.removeEventListener('pointermove', this.wake)
+    window.removeEventListener('pointerdown', this.wake)
+    window.removeEventListener('keydown', this.wake)
+    clearTimeout(this.calmTimer)
   }
 
   fitCanvas = () => {
