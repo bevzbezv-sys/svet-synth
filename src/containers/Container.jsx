@@ -243,7 +243,10 @@ export default class Container extends PureComponent {
     return (
       <section className="block voices" aria-label="Партии">
         <h3>Партии</h3>
-        <p>громкость и быстрая заглушка; что играть — на круге</p>
+        <p>
+          сколько каждой партии — и в звуке, и в свете. Фейдер работает, пока на
+          кольце партии есть ноты; что играть — на круге
+        </p>
         <div className="strips">
           {store.voices.map((voice) => (
             <VoiceStrip
@@ -270,7 +273,10 @@ export default class Container extends PureComponent {
     return (
       <section className="block lights" aria-label="Как звучит">
         <h3>Как звучит</h3>
-        <p>ручки меняют звук всей группы — и свет вместе с ним</p>
+        <p>
+          какой весь звук и весь свет сразу — что бы ни играло, хоть одна твоя
+          нота
+        </p>
         <div className="knobs">
           {lights.map((light) => (
             <LightControl

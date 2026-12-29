@@ -49,28 +49,28 @@ const lights = [
     id: 'bright',
     name: 'Свет',
     optic: 'Апертура',
-    sound: 'фильтр: глухо → ярко',
+    sound: 'звук глухо → ярко · вся картинка ярче',
     value: 0.6
   },
   {
     id: 'prism',
     name: 'Призма',
     optic: 'Дисперсия',
-    sound: 'звук шире, цвета расходятся',
+    sound: 'звук шире · цвета расходятся',
     value: 0.35
   },
   {
     id: 'punch',
     name: 'Удар',
     optic: 'Импульс',
-    sound: 'барабаны',
+    sound: 'удар барабанов · лучи длиннее и сильнее',
     value: 0.6
   },
   {
     id: 'trail',
     name: 'Шлейф',
     optic: 'Послесвечение',
-    sound: 'зал и эхо',
+    sound: 'зал и эхо · свет дольше тянет след',
     value: 0.4
   }
 ]
@@ -81,16 +81,39 @@ const voices = [
     id: 'pad',
     name: 'Пэд',
     optic: 'Интенсив\u00adность',
+    light: 'яркость света',
     on: true,
     volume: 0.8
   },
-  { id: 'bass', name: 'Бас', optic: 'Частота', on: true, volume: 0.8 },
-  { id: 'arp', name: 'Звон', optic: 'Волновой фронт', on: true, volume: 0.8 },
-  { id: 'drums', name: 'Барабаны', optic: 'Пульсация', on: true, volume: 0.8 },
+  {
+    id: 'bass',
+    name: 'Бас',
+    optic: 'Частота',
+    light: 'скорость течения вуали',
+    on: true,
+    volume: 0.8
+  },
+  {
+    id: 'arp',
+    name: 'Звон',
+    optic: 'Волновой фронт',
+    light: 'ширина вуали',
+    on: true,
+    volume: 0.8
+  },
+  {
+    id: 'drums',
+    name: 'Барабаны',
+    optic: 'Пульсация',
+    light: 'толчки, лучи, мерцание',
+    on: true,
+    volume: 0.8
+  },
   {
     id: 'lead',
     name: 'Мелодия',
     optic: 'Луч',
+    light: 'вспышки твоих нот',
     on: true,
     volume: 0.8,
     alwaysOn: true

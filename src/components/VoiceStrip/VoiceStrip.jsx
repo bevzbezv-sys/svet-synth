@@ -68,8 +68,9 @@ export default class VoiceStrip extends PureComponent {
             handleChange={this.handleVolume}
           />
         </div>
-        <span className="name">
+        <span className="name" title={'В свете: ' + voice.light}>
           <Term item={voice} />
+          <span className="term role">{voice.light}</span>
         </span>
       </div>
     )

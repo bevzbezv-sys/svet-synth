@@ -73,3 +73,13 @@
 .VoiceStrip .faderWrap {
   padding-bottom: 12px;
 }
+
+/* Что партия делает со светом — мелкой строкой под названием */
+.VoiceStrip .name .role {
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  line-height: 1.2;
+  color: var(--dim);
+  opacity: 0.8;
+}
