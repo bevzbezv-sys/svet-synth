@@ -1,7 +1,7 @@
 // Данные трека и звуков: аккорды, ноты, патчи синтезатора, ритм.
 // Всё, что звучит, описано здесь; как оно играет — в controller.js
 
-// Темп: барабаны идут вдвое быстрее — 164, как в драм-н-бейсе
+// Темп: барабаны идут вдвое быстрее, как в драм-н-бейсе
 const BPM = 82
 const TEMPO_MIN = 70
 const TEMPO_MAX = 100
@@ -193,9 +193,9 @@ const samples = {
   baseUrl: 'samples/drums/',
   kit: {
     kick: 'kick_soft.wav',
-    snare: 'snare_v2.wav',
-    hat: 'hat_v2.wav',
-    hatGhost: 'hat_v2.wav',
+    snare: 'snare.wav',
+    hat: 'hat.wav',
+    hatGhost: 'hat.wav',
     hatOpen: 'ohat.wav'
   }
 }

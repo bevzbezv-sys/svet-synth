@@ -36,10 +36,7 @@ export default class TempoSlider extends PureComponent {
             </button>
           )}
         </div>
-        <p className="hint explain">
-          барабаны вдвое быстрее — {bpm * 2}
-          {bpm === BPM ? '' : ''}
-        </p>
+        <p className="hint explain">барабаны вдвое быстрее — {bpm * 2}</p>
       </div>
     )
   }
