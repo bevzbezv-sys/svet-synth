@@ -1,61 +1,62 @@
 import React, { PureComponent } from 'react'
 
 // Название из света. Буквы проходят ту же обработку, что и облако в сети
-// TouchDesigner: level — разгораются из темноты (по краю бежит блик);
-// radialBlur — свет расходится от контура букв во все стороны, красный
-// длиннее; rgbaDelay — каналы чуть сдвинуты, отсюда цветная кайма;
-// gamma 1.26. Потом лучи гаснут и медленно нарастают снова
+// TouchDesigner: blur — мягкое свечение по контуру букв; rgbaDelay — каналы
+// свечения чуть разной ширины, отсюда цветная кайма; level — буквы
+// разгораются из темноты, а свечение ровно дышит; gamma 1.26
 const vertex = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 
 const fragment = `precision highp float;
 uniform sampler2D uText;uniform vec2 uRes;uniform float uTime;
-float tex(vec2 p){return texture2D(uText,p).r;}
+// в текстуре: r — сами буквы, g — близкое свечение, b — дальнее
+vec3 tex(vec2 p){return texture2D(uText,p).rgb;}
 void main(){
  vec2 uv=gl_FragCoord.xy/uRes;uv.y=1.-uv.y;
  float t=uTime;
- float letters=tex(uv);
- // Край букв: по нему бежит блик, пока буквы ещё тёмные
- vec2 px=1.5/uRes;
- float gx=tex(uv+vec2(px.x,0.))-tex(uv-vec2(px.x,0.));
- float gy=tex(uv+vec2(0.,px.y))-tex(uv-vec2(0.,px.y));
- float edge=clamp(length(vec2(gx,gy))*1.6,0.,1.);
- float sweep=fract(t/7.)*1.6-.3;
- float band=exp(-pow((uv.x-sweep)*5.,2.));
- // level: буквы разгораются из темноты, потом мягко дышат
- float fill=smoothstep(1.,3.5,t);
- float breath=.5+.5*sin(t*.8);
- // radialBlur по всему контуру: свет расходится от каждой буквы во все
- // стороны; красный тянется дальше, синий короче (rgbaDelay — кайма)
- // Направлений много, и у каждой точки они чуть повёрнуты и сдвинуты
- // случайно — так свет ложится мягким ореолом, без острых углов
- float jit=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
- float spin=t*.05+jit*.3927;
- float len=(.09+.03*breath)*uRes.y;
- vec3 acc=vec3(0.);float ws=0.;
- for(int a=0;a<16;a++){
-  float ang=float(a)*.3927+spin;
-  vec2 dir=vec2(cos(ang),sin(ang))/uRes;
-  for(int i=0;i<6;i++){float k=(float(i)+jit)/6.;float w=exp(-k*2.6);
-   vec2 off=dir*k*len;
-   acc.r+=tex(uv-off*1.18)*w;
-   acc.g+=tex(uv-off)*w;
-   acc.b+=tex(uv-off*.82)*w;ws+=w;}}
- acc/=ws*.3;
- // лучи: вступление, потом гаснут и медленно-медленно нарастают снова
- float intro=smoothstep(2.,4.,t)*(1.-.6*smoothstep(5.,8.,t));
- // гаснет почти до нуля и медленно-медленно нарастает снова
- float wave=pow(.5-.5*cos(6.2832*max(t-8.,0.)/11.+3.1416),1.5);
- float rays=t<8.?intro:mix(intro,.05+.95*wave,smoothstep(8.,10.,t));
- vec3 col=vec3(letters)*(.05+.9*fill*(.9+.1*breath));
- // блик по краю — с цветной каймой, как в призме
- float er=clamp(length(vec2(tex(uv+vec2(px.x*2.,0.))-tex(uv),gy))*1.6,0.,1.);
- float eb=clamp(length(vec2(tex(uv)-tex(uv-vec2(px.x*2.,0.)),gy))*1.6,0.,1.);
- col+=vec3(er*1.1,edge,eb*1.2)*band*(1.5-fill)*1.6;
- col+=max(acc-vec3(letters)*.8,0.)*rays*.55*vec3(.95,.9,1.12);
+ vec2 c=vec2(.5);vec2 d=uv-c;
+ // level: буквы разгораются из темноты, дальше свет ровно дышит
+ float fill=smoothstep(.3,3.,t);
+ float breath=.5-.5*cos(6.2832*t/7.);
+ float glowAmt=fill*(.25+.75*breath);
+ float letters=tex(uv).r;
+ // rgbaDelay: свечение в каждом канале чуть шире или уже — цветная кайма
+ vec3 nearGlow=vec3(tex(c+d*.992).g,tex(uv).g,tex(c+d*1.008).g);
+ vec3 farGlow=vec3(tex(c+d*.985).b,tex(uv).b,tex(c+d*1.015).b);
+ vec3 glow=nearGlow*.5+farGlow*.45;
+ // свет вокруг контура, а не поверх букв
+ glow*=1.-letters;
+ vec3 col=vec3(letters)*(.1+.85*fill)+glow*glowAmt*vec3(.97,.94,1.06);
  col=pow(max(col,0.),vec3(1./1.26));
- col=1.-exp(-col*1.7);
+ col=1.-exp(-col*1.8);
  gl_FragColor=vec4(col,1.);
 }`
+
+// Размытие: три прохода коробочного размытия по строкам и столбцам —
+// почти гауссово, мягкое, без зерна и острых углов
+function blur(source, width, height, radius) {
+  let a = Float32Array.from(source)
+  let b = new Float32Array(a.length)
+  const pass = (from, to, step, count, stride, lines) => {
+    for (let line = 0; line < lines; line++) {
+      const base = line * stride
+      let sum = 0
+      for (let i = -radius; i <= radius; i++) {
+        sum += from[base + Math.min(count - 1, Math.max(0, i)) * step]
+      }
+      for (let i = 0; i < count; i++) {
+        to[base + i * step] = sum / (radius * 2 + 1)
+        const add = Math.min(count - 1, i + radius + 1)
+        const sub = Math.max(0, i - radius)
+        sum += from[base + add * step] - from[base + sub * step]
+      }
+    }
+  }
+  for (let k = 0; k < 3; k++) {
+    pass(a, b, 1, width, width, height)
+    pass(b, a, width, height, 1, width)
+  }
+  return a
+}
 
 export default class LightTitle extends PureComponent {
   constructor(props) {
@@ -115,7 +116,7 @@ export default class LightTitle extends PureComponent {
     const { gl } = this
     const canvas = this.canvas.current
     // лучей много — холст считается чуть мельче, свет и так мягкий
-    const dpr = Math.min(devicePixelRatio || 1, 1.25)
+    const dpr = Math.min(devicePixelRatio || 1, 1.5)
     const width = Math.round(canvas.clientWidth * dpr)
     const height = Math.round(canvas.clientHeight * dpr)
     if (!width || !height) return
@@ -147,8 +148,21 @@ export default class LightTitle extends PureComponent {
       x += widths[i] + gap
     })
 
+    // Свечение считается один раз: буквы размываются (как blur в TD)
+    // близко и далеко, и всё кладётся в три канала одной текстуры
+    const image = ctx.getImageData(0, 0, width, height)
+    const shape = new Float32Array(width * height)
+    for (let i = 0; i < shape.length; i++) {
+      shape[i] = image.data[i * 4] / 255
+    }
+    const near = blur(shape, width, height, Math.round(size * 0.06))
+    const far = blur(shape, width, height, Math.round(size * 0.2))
+    for (let i = 0; i < shape.length; i++) {
+      image.data[i * 4 + 1] = Math.min(255, near[i] * 255 * 1.6)
+      image.data[i * 4 + 2] = Math.min(255, far[i] * 255 * 2.2)
+    }
     gl.bindTexture(gl.TEXTURE_2D, this.texture)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, text)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
