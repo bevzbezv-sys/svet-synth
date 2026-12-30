@@ -18,11 +18,16 @@ export default class StartScreen extends PureComponent {
       <section className={classnames('StartScreen', { hidden: started })}>
         <div>
           <LightTitle text="Свет" paused={started} />
+          {/* Фразы проявляются по очереди, с паузами — как их читаешь вслух */}
           <p>
-            <span>Из ничего рождается свет, а вместе с ним — звук.</span>{' '}
-            <span>
-              Твоё прикосновение даёт свету жизнь, а музыке — возможность
-              прорваться из пустоты.
+            <span className="line">
+              <span>Из ничего рождается свет,</span> <span>а вместе с ним</span>{' '}
+              <span>— звук.</span>
+            </span>{' '}
+            <span className="line">
+              <span>Твоё прикосновение даёт свету жизнь,</span>{' '}
+              <span>а музыке</span>{' '}
+              <span>— возможность прорваться из пустоты.</span>
             </span>
           </p>
           <button onClick={handleEnter}>{this.buttonText()}</button>

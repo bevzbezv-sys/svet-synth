@@ -31,8 +31,8 @@ void main(){
  vec3 farGlow=vec3(tex(c+d*.955).b,tex(uv).b,tex(c+d*1.045).b);
  vec3 glow=nearGlow*.8+farGlow*.9;
  // в окошках букв (в, е) свет не копится: там вокруг одни буквы
- float enclosed=smoothstep(.42,.7,tex(uv).b);
- glow*=(1.-letters)*(1.-.85*enclosed);
+ float enclosed=max(smoothstep(.3,.55,tex(uv).b),smoothstep(.45,.75,tex(uv).g));
+ glow*=(1.-letters)*(1.-enclosed);
  vec3 col=vec3(letters)*(.06+.88*fill);
  col+=glow*glowAmt*vec3(1.,.92,1.1);
  // блик с цветной каймой, как в призме
@@ -145,12 +145,12 @@ export default class LightTitle extends PureComponent {
     ctx.fillStyle = '#000'
     ctx.fillRect(0, 0, width, height)
     ctx.fillStyle = '#fff'
-    ctx.font = '800 ' + size + 'px ' + family
+    ctx.font = '700 ' + size + 'px ' + family
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     // Буквы чуть разрежены, чтобы свет от соседних не сливался
     const letters = Array.from(this.props.text)
-    const gap = size * 0.06
+    const gap = size * 0.08
     const widths = letters.map((letter) => ctx.measureText(letter).width)
     const total =
       widths.reduce((sum, w) => sum + w, 0) + gap * (letters.length - 1)
