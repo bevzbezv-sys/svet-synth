@@ -1,31 +1,44 @@
 import React, { PureComponent } from 'react'
 
 // Название из света. Буквы проходят ту же обработку, что и облако в сети
-// TouchDesigner: blur — мягкое свечение по контуру букв; rgbaDelay — каналы
-// свечения чуть разной ширины, отсюда цветная кайма; level — буквы
-// разгораются из темноты, а свечение ровно дышит; gamma 1.26
+// TouchDesigner: level — буквы разгораются из темноты, по краю бежит блик;
+// blur — мягкое свечение по контуру; rgbaDelay — каналы свечения разной
+// ширины, отсюда цветная кайма; дальше свечение ровно дышит; gamma 1.26
 const vertex = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 
 const fragment = `precision highp float;
 uniform sampler2D uText;uniform vec2 uRes;uniform float uTime;
-// в текстуре: r — сами буквы, g — близкое свечение, b — дальнее
+// в текстуре: r — сами буквы, g — близкое размытие, b — дальнее
 vec3 tex(vec2 p){return texture2D(uText,p).rgb;}
 void main(){
  vec2 uv=gl_FragCoord.xy/uRes;uv.y=1.-uv.y;
  float t=uTime;
  vec2 c=vec2(.5);vec2 d=uv-c;
- // level: буквы разгораются из темноты, дальше свет ровно дышит
- float fill=smoothstep(.3,3.,t);
- float breath=.5-.5*cos(6.2832*t/7.);
- float glowAmt=fill*(.25+.75*breath);
  float letters=tex(uv).r;
- // rgbaDelay: свечение в каждом канале чуть шире или уже — цветная кайма
- vec3 nearGlow=vec3(tex(c+d*.992).g,tex(uv).g,tex(c+d*1.008).g);
- vec3 farGlow=vec3(tex(c+d*.985).b,tex(uv).b,tex(c+d*1.015).b);
- vec3 glow=nearGlow*.5+farGlow*.45;
- // свет вокруг контура, а не поверх букв
- glow*=1.-letters;
- vec3 col=vec3(letters)*(.1+.85*fill)+glow*glowAmt*vec3(.97,.94,1.06);
+ // Появление: тёмные буквы, по краю пробегает блик, буквы разгораются
+ vec2 px=1.5/uRes;
+ float gx=tex(uv+vec2(px.x,0.)).r-tex(uv-vec2(px.x,0.)).r;
+ float gy=tex(uv+vec2(0.,px.y)).r-tex(uv-vec2(0.,px.y)).r;
+ float edge=clamp(length(vec2(gx,gy))*1.6,0.,1.);
+ float sweep=t/2.4*1.6-.3;
+ float band=exp(-pow((uv.x-sweep)*5.,2.))*(1.-smoothstep(2.4,3.,t));
+ float fill=smoothstep(1.,3.5,t);
+ // level: дальше свечение ровно дышит
+ float breath=.5-.5*cos(6.2832*max(t-3.5,0.)/7.);
+ float glowAmt=smoothstep(2.,4.,t)*(.3+.7*breath);
+ // rgbaDelay: свечение в каждом канале разной ширины — цветная кайма
+ vec3 nearGlow=vec3(tex(c+d*.975).g,tex(uv).g,tex(c+d*1.025).g);
+ vec3 farGlow=vec3(tex(c+d*.955).b,tex(uv).b,tex(c+d*1.045).b);
+ vec3 glow=nearGlow*.8+farGlow*.9;
+ // в окошках букв (в, е) свет не копится: там вокруг одни буквы
+ float enclosed=smoothstep(.42,.7,tex(uv).b);
+ glow*=(1.-letters)*(1.-.85*enclosed);
+ vec3 col=vec3(letters)*(.06+.88*fill);
+ col+=glow*glowAmt*vec3(1.,.92,1.1);
+ // блик с цветной каймой, как в призме
+ float er=clamp(length(vec2(tex(uv+vec2(px.x*2.,0.)).r-letters,gy))*1.6,0.,1.);
+ float eb=clamp(length(vec2(letters-tex(uv-vec2(px.x*2.,0.)).r,gy))*1.6,0.,1.);
+ col+=vec3(er*1.1,edge,eb*1.2)*band*1.8;
  col=pow(max(col,0.),vec3(1./1.26));
  col=1.-exp(-col*1.8);
  gl_FragColor=vec4(col,1.);
@@ -158,8 +171,8 @@ export default class LightTitle extends PureComponent {
     const near = blur(shape, width, height, Math.round(size * 0.06))
     const far = blur(shape, width, height, Math.round(size * 0.2))
     for (let i = 0; i < shape.length; i++) {
-      image.data[i * 4 + 1] = Math.min(255, near[i] * 255 * 1.6)
-      image.data[i * 4 + 2] = Math.min(255, far[i] * 255 * 2.2)
+      image.data[i * 4 + 1] = Math.min(255, near[i] * 255 * 1.3)
+      image.data[i * 4 + 2] = Math.min(255, far[i] * 255)
     }
     gl.bindTexture(gl.TEXTURE_2D, this.texture)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
