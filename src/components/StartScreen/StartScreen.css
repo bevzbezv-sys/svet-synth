@@ -149,3 +149,15 @@
     opacity: 1;
   }
 }
+
+/* Пока идёт вступление, кнопку не нажать — тап его пропускает */
+.StartScreen:not(.ready) button {
+  pointer-events: none;
+}
+
+/* Пропустили вступление: всё проявляется сразу, мягко */
+.StartScreen.skip p .line span,
+.StartScreen.skip button {
+  animation-duration: 0.6s !important;
+  animation-delay: 0s !important;
+}
