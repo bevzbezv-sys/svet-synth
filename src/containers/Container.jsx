@@ -189,7 +189,7 @@ export default class Container extends PureComponent {
           handleClick={actions.togglePlay}
         />
         <div className="title">
-          Свет<small>{this.statusText()}</small>
+          NOCTA<small>{this.statusText()}</small>
         </div>
         {this.renderTabs()}
         <SceneTimeline
@@ -456,7 +456,7 @@ export default class Container extends PureComponent {
         <canvas
           className="visual"
           ref={this.canvas}
-          aria-label="Визуал «Свет»"
+          aria-label="Визуал NOCTA"
         />
         <GlowFilters />
         <LightGestures

@@ -16,7 +16,7 @@ import {
 import { updateBreathing, decayEnvelopes } from './automation.js'
 import { clamp, ease, smooth, burst } from './utilities.js'
 
-// Визуал «Свет»: облако точек, как в TouchDesigner. Каждый кадр читает
+// Визуал NOCTA: облако точек, как в TouchDesigner. Каждый кадр читает
 // свойства света из store и события звука из env
 
 let gl = null

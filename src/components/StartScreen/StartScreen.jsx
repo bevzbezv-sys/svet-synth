@@ -39,7 +39,7 @@ export default class StartScreen extends PureComponent {
         onPointerDown={this.handleSkip}
       >
         <div>
-          <LightTitle text="Свет" paused={started} skip={skip} />
+          <LightTitle text="NOCTA" paused={started} skip={skip} />
           {/* Фразы проявляются по очереди, с паузами — как их читаешь вслух */}
           <p>
             <span className="line">
