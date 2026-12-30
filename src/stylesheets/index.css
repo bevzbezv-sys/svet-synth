@@ -408,7 +408,7 @@
   /* Запись, авто-ноты, лад — по высоте содержимого; клавиши забирают
      всё оставшееся место, чтобы посередине не было пустоты */
   .block.melody {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     align-content: start;
   }
 
@@ -602,4 +602,42 @@
   .VoiceStrip .name .role {
     font-size: 8px;
   }
+}
+
+/* Вкладки — посередине между названием и кнопками справа */
+.top .tabs {
+  justify-content: center;
+}
+
+@media (max-width: 700px) {
+  .top .tabs {
+    justify-content: flex-start;
+  }
+}
+
+/* Луч: запись и авто-ноты идут друг за другом в одной строке */
+.melodyTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+/* Части записи встают в общую строку: заголовок, запись, «с кругом»,
+   потом авто-ноты, а подсказка и дорожки — следом */
+.melodyTop .RecordControls {
+  display: contents;
+}
+
+.melodyTop .NoteSequencer {
+  order: 2;
+}
+
+.melodyTop .RecordControls .hint {
+  order: 3;
+  flex: 1 1 220px;
+}
+
+.melodyTop .RecordControls .lanes {
+  order: 4;
 }

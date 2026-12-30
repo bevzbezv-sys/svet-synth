@@ -216,7 +216,8 @@ function buildGrid() {
 // в секунду — снижаем качество на ступень (обратно не поднимаем,
 // чтобы картинка не прыгала туда-сюда)
 function watchPace(raw) {
-  if (document.hidden || raw <= 0) return
+  // window.noctaFullQuality — для съёмки обложки: качество не снижать
+  if (document.hidden || raw <= 0 || window.noctaFullQuality) return
   pace.time += Math.min(raw, 2)
   pace.frames++
   if (pace.time < 3) return

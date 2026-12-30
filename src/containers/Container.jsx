@@ -160,7 +160,8 @@ export default class Container extends PureComponent {
     if (mode === 'demo') {
       return (playing ? 'Демо · ' : 'Пауза · ') + parts[this.state.scene].name
     }
-    if (!started || !playing) return 'Нажми ▶'
+    // Кнопка ▶ и так мигает — подсказка «Нажми» не нужна
+    if (!started || !playing) return ''
     return 'Свободно · ставь ноты на круге'
   }
 
@@ -333,29 +334,32 @@ export default class Container extends PureComponent {
 
     return (
       <section className="block melody" aria-label="Твоя мелодия">
-        <RecordControls
-          title={<Term item={{ optic: 'Луч', name: 'Твоя мелодия' }} />}
-          recording={store.recording}
-          playing={store.playing}
-          recordCircle={store.recordCircle}
-          tracks={store.tracks}
-          recordingTrack={store.recordingTrack}
-          note={store.recordNote}
-          sound={actions.soundName(store.editing)}
-          handleToggle={actions.toggleRecording}
-          handleCircle={actions.toggleRecordCircle}
-          handleTrack={actions.toggleTrack}
-          handleRemove={actions.removeTrack}
-          handleShift={actions.shiftTrack}
-          getProgress={actions.getLoopProgress}
-          circle={store.circle}
-        />
-        <NoteSequencer
-          mode={store.sequencerMode}
-          rate={store.sequencerRate}
-          handleMode={actions.setSequencerMode}
-          handleRate={actions.setSequencerRate}
-        />
+        {/* Запись и авто-ноты — одной строкой, лад и октава — над клавишами */}
+        <div className="melodyTop">
+          <RecordControls
+            title={<Term item={{ optic: 'Луч', name: 'Твоя мелодия' }} />}
+            recording={store.recording}
+            playing={store.playing}
+            recordCircle={store.recordCircle}
+            tracks={store.tracks}
+            recordingTrack={store.recordingTrack}
+            note={store.recordNote}
+            sound={actions.soundName(store.editing)}
+            handleToggle={actions.toggleRecording}
+            handleCircle={actions.toggleRecordCircle}
+            handleTrack={actions.toggleTrack}
+            handleRemove={actions.removeTrack}
+            handleShift={actions.shiftTrack}
+            getProgress={actions.getLoopProgress}
+            circle={store.circle}
+          />
+          <NoteSequencer
+            mode={store.sequencerMode}
+            rate={store.sequencerRate}
+            handleMode={actions.setSequencerMode}
+            handleRate={actions.setSequencerRate}
+          />
+        </div>
         <KeyboardSwitch
           keyMode={store.keyMode}
           octave={store.octave}
