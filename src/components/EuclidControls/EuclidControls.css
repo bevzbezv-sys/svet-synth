@@ -35,8 +35,9 @@
 
 /* Заголовок свёрнутой панели «Лучи» */
 .EuclidControls .toggle {
+  position: relative;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   width: 100%;
   height: auto;
@@ -49,13 +50,18 @@
 }
 
 .EuclidControls .toggle {
-  padding-right: 14px;
+  padding: 4px 28px;
+  text-align: center;
 }
 
 /* Точка-лампочка: панель свёрнута — тусклая, развёрнута — горит */
 .EuclidControls .toggle i {
   width: 8px;
   height: 8px;
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  margin-top: -4px;
   border-radius: 50%;
   background: #3a3639;
   transition:
