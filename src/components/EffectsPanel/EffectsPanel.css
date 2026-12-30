@@ -68,12 +68,26 @@
 }
 
 .EffectsPanel .switch {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 62px;
+  min-height: 26px;
+  padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 2px 10px;
-  min-height: 26px;
   font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
   color: var(--dim);
+}
+
+/* Точка-лампочка слева от «вкл», в одну строку */
+.EffectsPanel .switch.active::before {
+  vertical-align: 0;
+  margin-right: 6px;
+  flex-shrink: 0;
 }
 
 .EffectsPanel .switch.active {
